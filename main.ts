@@ -1562,28 +1562,37 @@ function streetEvent(dt:number){
  const u=warned?smoothstep01((age-1.66)/3.1):
   stage==='help'||stage==='ridingOn'?smoothstep01(age/2.2):stage==='helped'||stage==='delivered'?1:0
  const moving=u>0&&u<1
- girl.position.set(-1.48-.44*u,0,22-1.38*u)
- mother.position.set(-3.8+1.52*u,0,17.62+2.48*u)
+ // The two approaches run on different clocks. Anchor the reach to
+ // their meeting so a restored save picks up the same pose.
+ const meeting=warned?age-4.76:stage==='help'||stage==='ridingOn'?age-2.2:3
+ const reach=smoothstep01((meeting+.62)/.81)*(1-smoothstep01((meeting-.86)/.89))
+ girl.position.set(-1.48-.18*u,0,22-1.48*u)
+ mother.position.set(-3.8+1.24*u,0,17.62+2.75*u)
  const towardRider=stage==='warn'?smoothstep01(age):warned?1:0
- girl.rotation.y=T.MathUtils.lerp(.47+towardRider,3.71,smoothstep01(u*3))
- mother.rotation.y=.58
+ const faceEachOther=smoothstep01((u-.52)/.48)
+ girl.rotation.y=T.MathUtils.lerp(.47+towardRider,3.46,smoothstep01(u*3))+1.09*faceEachOther
+ mother.rotation.y=.42+.99*faceEachOther
  girl.userData.pace=moving?.66:0;mother.userData.pace=moving?1:0
  const helped=stage==='help'||stage==='helped'
  const settle=warned?smoothstep01((age-4.26)/1.25):stage==='helped'||stage==='delivered'?1:smoothstep01((age-2.2)/1.4) * u
  child.userData.gesture=1.25+.39*sin(clock*5)*(1-u)-.93*settle
  child.userData.regard.y=-.38*settle
- child.userData.regard.z=0
+ child.userData.regard.z=1.47*reach
+ child.userData.gesture=T.MathUtils.lerp(child.userData.gesture,1.49,reach)
  parentNpc.userData.gesture=u+.54+.29*sin(clock*3)*(1-u)-.87*settle
- parentNpc.userData.regard.y=.53*u
+ parentNpc.userData.bend=.79*reach
+ parentNpc.userData.regard.z=.93*reach
+ parentNpc.userData.gesture=T.MathUtils.lerp(parentNpc.userData.gesture,.68,reach)
+ parentNpc.userData.regard.y=.53*u-.94*reach
  if((warned||helped)&&!state.thanked&&u===1&&dt&&!panel&&!hidden&&!action&&clock>=until&&dist(-1,21)<5.7){
   state.thanked=true
   familyVisit={elapsed:4,turn:0}
   say(helped?'“You stopped for her. Thank you.”':'“Thank you. The rider found my daughter.”',3.6,'family')
   save()
  }
- const thanks=speakingPrompt==='family'?sin(pi*smoothstep01((until-clock)/3.6)):0
+ const thanks=speakingPrompt==='family'?sin(pi*smoothstep01((until-clock)/3.6))*(1-reach):0
  if(thanks>0){
-  const angle=Math.atan2(pos.x-mother.position.x,pos.z-mother.position.z)-.58
+  const angle=Math.atan2(pos.x-mother.position.x,pos.z-mother.position.z)-mother.rotation.y
   mother.rotation.y+=thanks*Math.atan2(sin(angle),cos(angle))
   child.userData.gesture+=1.06*thanks
   child.userData.regard.x=.68*thanks
@@ -1593,7 +1602,7 @@ function streetEvent(dt:number){
  parentNpc.userData.gesture+=thanks*.72
  const familyDistance=dist(-2.1,20.4)
  if(familyDistance>10&&thanks===0)familyVisit=null
- if(state.thanked&&(stage==='helped'||warned)&&settle===1){
+ if(state.thanked&&(stage==='helped'||warned)&&settle===1&&reach===0){
   const greeter=helped?girl:mother
   if(!familyVisit&&familyDistance<7.5&&dt&&!panel&&!onRoof&&!climb)familyVisit={elapsed:0,turn:0}
   if(familyVisit&&familyVisit.elapsed<3.5){
@@ -4939,11 +4948,17 @@ function frame(now){
   S.fog.density=.0024
   R.render(S,overhead)
  }else if(lookingBack){
-  // One fixed view of the live signal, without changing the player's heading.
+  // Cut on the mother's approach. Both views are still and follow live time.
   signalView.copy(C,false)
-  signalView.position.set(-1.33,2.34,11.9)
-  signalView.lookAt(-1.25,1.36,20.66)
-  signalView.fov=2*Math.atan(Math.max(.254,.486/C.aspect))*180/pi
+  if(dispatchState.age<3.78){
+   signalView.position.set(-1.33,2.34,11.9)
+   signalView.lookAt(-1.25,1.36,20.66)
+   signalView.fov=2*Math.atan(Math.max(.254,.486/C.aspect))*180/pi
+  }else{
+   signalView.position.set(-1.62,1.38,16.4)
+   signalView.lookAt(-2.14,C.aspect>1?.84:.94,20.44)
+   signalView.fov=2*Math.atan(Math.max(.328,.31/C.aspect))*180/pi
+  }
   signalView.updateProjectionMatrix()
   R.render(S,signalView)
  }else if(yardShot()){
