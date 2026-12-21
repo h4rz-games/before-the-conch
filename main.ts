@@ -1045,7 +1045,7 @@ function riverTime(t,dt){
 const waySigns=westSigns(city,group,g=>root=g,put)
 const yard=group(city)
 root=yard
-const {ridingHorse:stableHorse,time:stableTime,yardWalls,horseBounds}=stables(yard,put)
+const {ridingHorse:stableHorse,time:stableTime,yardWalls,horseBounds,waterTrough,yardCart}=stables(yard,put)
 const hitch=stableHorse.position,homeHitch=hitch.clone(),yardEntry=V(-20.94,0,31.15)
 const stableTree=[-14.5,29,.5,.5]
 yardWalls.push(stableTree)
@@ -3693,10 +3693,11 @@ function blocked(x,z,camera=false){
 function view(p,q){C.position.copy(p);C.lookAt(q)}
 // Fraction of a horizontal camera segment before the first wall. The same
 // test covers the diagonal boom and the sightline from a speaker's chest.
-function clearPath(x,z,dx,dz){
+function clearPath(x,z,dx,dz,overYard=false){
  let limit=1
  const ix=1/(dx||1e-8),iz=1/(dz||1e-8)
  for(const wall of walls){
+  if(overYard&&(wall===waterTrough||wall===yardCart))continue
   if(wall===horseBounds){
    const a=stableHorse.rotation.y,c=cos(a),s=sin(a)
    const u=(x-hitch.x)*c-(z-hitch.z)*s,v=(x-hitch.x)*s+(z-hitch.z)*c+.15
@@ -3811,7 +3812,9 @@ function conversationCamera(eye,dir,dt){
  const offset=blend(framing?.offset||0,side*width*amount+sidestep)
  const back=blend(framing?.back||3.65,3.65-(3.65-depth)*amount)
  const boom=dir.clone().multiplyScalar(back).addScaledVector(right,offset)
- let fraction=clearPath(eye.x,eye.z,boom.x,boom.z)
+ // The camera can see over the low cart and water trough at the yard entrance.
+ const yardLift=smoothstep01((4.8-dist(-24.3,34.5))/2)*smoothstep01((pitch+.32)/.34)
+ let fraction=clearPath(eye.x,eye.z,boom.x,boom.z,yardLift>.1)
  const byGarden=eye.x>12&&eye.x<24&&eye.z> -1&&eye.z<11
  const inMarket=(dist(hitch.x,hitch.z)<5||byGarden||eye.z>2&&eye.z<38&&abs(eye.x)>1&&abs(eye.x)<30)&&eye.y<4
  if(inMarket)fraction=marketClearance(eye,boom,fraction,abs(sidestep)>1.1&&abs(offset)>.92)
@@ -3841,6 +3844,11 @@ function conversationCamera(eye,dir,dt){
   const raise=(.15-pitch)*smoothstep01((3.28-boom.length()*travel)/2)
   C.position.y+=raise
   C.rotation.x-=Math.atan2(raise,boom.length()*travel)
+ }
+ if(yardLift){
+  const rise=1.48*yardLift*smoothstep01((.99-sin(yaw))/.56)
+  C.position.y+=rise
+  C.rotation.x-=Math.atan2(rise,boom.length()*travel+.6)
  }
  // Lift a shortened camera above the player's shoulders in the narrow aisle.
  if(eye.z< -25&&eye.z> -38&&abs(eye.x)<10&&travel<.76){
@@ -3936,6 +3944,14 @@ function walk(dt){
   // The flared mouth guides a slightly off-centre stick approach between the newels.
   if(!day&&!riding&&x0>4.75&&x0<5.6&&move.x>abs(move.z)&&abs(z0-32.6)<2.39){
    pos.z+=Math.sign(32.6-z0)*min(abs(z0-32.6),move.x/steps*.82)
+  }
+  // Slide around the trough's outside corner when turning in from the cart.
+  if(!day&&!riding&&move.z < -abs(move.x)&&z0>=waterTrough[1]+waterTrough[3]&&z0<yardCart[1]-yardCart[3]){
+   const edge=waterTrough[0]+waterTrough[2]
+   if(x0<edge+.1&&x0>waterTrough[0]-waterTrough[2]){
+    const x=min(edge+.1,x0-move.z/steps)
+    if(!blocked(x,z0))pos.x=x
+   }
   }
   if(onRoof){
    if(roofStep(pos.x+move.x/steps,pos.z))pos.x+=move.x/steps

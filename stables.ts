@@ -123,6 +123,7 @@ export function stables(parent,put){
   `)
  }
  const horseBounds=[ridingHorse.position.x,ridingHorse.position.z-.15,.75,1.86]
- const yardWalls=[horseBounds,[mid,center,2.42,5.97],[front+.54,25.3,.64,1.2],[front+.54,32.7,.64,1.2],[-24.75,37.1,1.58,1.76]]
- return {ridingHorse,time,horseBounds,yardWalls}
+ const waterTrough=[front+.54,32.7,.64,1.2],yardCart=[-24.75,37.1,1.58,1.76]
+ const yardWalls=[horseBounds,[mid,center,2.42,5.97],[front+.54,25.3,.64,1.2],waterTrough,yardCart]
+ return {ridingHorse,time,horseBounds,yardWalls,waterTrough,yardCart}
 }
