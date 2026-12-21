@@ -27,7 +27,7 @@ import {evening,gild,windowAt} from './evening'
 import {ramparts} from './ramparts'
 import {survey} from './cityMap'
 import {atlas,journal} from './manuscript'
-import {galleries,gateCarving} from './ornament'
+import {galleries,gateCarving,westSigns} from './ornament'
 import {soundtrack} from './music'
 import {mobile,controls} from './touch'
 import {hull,cascades,highlands,morningMist} from './river'
@@ -383,7 +383,7 @@ for(let a of [-1,1]){
  for(let i=0;i<11;i++){
   // Keep the seeded draw and planting order, even for the relocated shade tree.
   const tx=a*((a>0&&i<4?22:16)+rnd()*3)
-  const [x,z]=a>0&&i===4?[16.35,21.55]:a<0&&i===2?[-13.63,20.32]:[a<0&&i===1?-14.5:tx,35-i*6]
+  const [x,z]=a>0&&i===4?[16.35,21.55]:a<0&&i===0?[-27,39]:a<0&&i===2?[-13.63,20.32]:[a<0&&i===1?-14.5:tx,35-i*6]
   tree(x,z,i%3===0,1,a>0&&i===4?.72:1)
   if(a>0&&(i===4||i===5))gardenTrunks.push([x,z,.61])
   if(i%2===0&&i!==4)tower(a*32,0,35-i*6,2.9,5+rnd()*4)
@@ -1042,6 +1042,7 @@ function riverTime(t,dt){
   }
  }
 }
+const waySigns=westSigns(city,group,g=>root=g,put)
 const yard=group(city)
 root=yard
 const {ridingHorse:stableHorse,time:stableTime,yardWalls,horseBounds}=stables(yard,put)
@@ -2267,11 +2268,20 @@ function leadMare(dt:number){
   if(lead===1){journey.led=true;save()}
  }
  const u=smoothstep01(lead)
- nakula.position.set(-19.15-2.39*u+.86*sin(pi*u),0,30.62-3.88*u)
+ // Beckon from the open end of the west lane before leading the visitor in.
+ const welcome=free&&pos.z>30&&pos.x< -4&&pos.x> -22&&!journey.led
+ nakula.position.set(-19.15-2.39*u+.86*sin(pi*u),0,30.62-3.88*u+(free?3.22*(1-u):0))
+ if(welcome){
+  const beckon=1-smoothstep01(lead*3)
+  nakula.rotation.y=Math.atan2(pos.x-nakula.position.x,pos.z-nakula.position.z)
+  nakula.userData.regard.z=beckon*(1.84+.34*sin(clock*6))
+ }
  const walk=lead>0&&lead<1
  nakula.userData.pace=walk?.93*sin(pi*lead):0
  if(walk){
-  nakula.rotation.y=Math.atan2(-2.39+2.7*cos(pi*u),-3.88)
+  const heading=Math.atan2(-2.39+2.7*cos(pi*u),free?-7.1:-3.88)
+  const turn=heading-nakula.rotation.y
+  nakula.rotation.y=welcome?nakula.rotation.y+Math.atan2(sin(turn),cos(turn))*smoothstep01(lead*3):heading
   nakula.userData.regard.x=-.68*(1-u)
   nakula.userData.gesture=1.19*(1-u)+.3
  }
@@ -4469,6 +4479,7 @@ function frame(now){
  stageChariot()
  const touring=mode==='tour',gallop=touring&&t>=20&&t<25
  const featured=touring&&(t>=12&&t<29||t>=35&&t<49||t>=53&&t<58)
+ waySigns.visible=free&&mode==='play'
  stableTime.value=clock
  const atGate=!day&&!riding&&abs(pos.z-42)<9&&abs(pos.x)<22&&framing?.travel<.34
  const closeToWall=atGate||(!day&&!riding&&framing?.marketClose)||(!day&&!riding&&dist(-23,30)<11&&framing?.travel<.37)||(!day&&pos.x< -4&&pos.z< -8&&Math.hypot(C.position.x-pos.x,C.position.z-pos.z,C.position.y-pos.y-1.65)<.77)||!day&&pos.x>3&&pos.x<23&&abs(pos.z-32.6)<4&&!riding&&framing?.travel<.39

@@ -188,3 +188,77 @@ export function gateCarving(){
  })
  return {screen,glow,frieze,coffer}
 }
+
+// Enamel on gilded wood. The bow itself is the direction of travel.
+export function westSigns(city,group,use,put){
+ const signs=group(city)
+ function enamel(fish:boolean){
+  return artwork(960,352,(g:CanvasRenderingContext2D)=>{
+   const ivory='#fff5d2',gold='#ffc74d',ink='#042536',red='#ed4820'
+   function draw(d:string,fill:string,line='',w=0){
+    const p=new Path2D(d)
+    if(fill){g.fillStyle=fill;g.fill(p)}
+    if(line){g.strokeStyle=line;g.lineWidth=w;g.stroke(p)}
+   }
+   const sky=g.createLinearGradient(0,0,0,352)
+   sky.addColorStop(0,'#027474');sky.addColorStop(1,ink)
+   g.fillStyle=sky;g.fillRect(0,0,960,352)
+   for(const i of [6,18]){
+    g.lineWidth=i===6?10:3;g.strokeStyle=gold;g.strokeRect(i,i,960-i*2,352-i*2)
+   }
+   for(const x of [40,920])for(const y of [40,312])flower(g,x,y,21)
+   g.lineJoin='round';g.lineCap='round'
+   draw('M436 58 L534 176 L436 294','',ivory,6)
+   draw('M436 58 C353 43 345 140 293 159 L293 193 C345 212 353 309 436 294','',gold,21)
+   draw('M425 58 Q392 61 370 89 M425 294 Q392 291 370 263','',ivory,6)
+   draw('M105 176 H553','',ivory,16)
+   draw('M65 176 L212 102 L177 176 L212 250Z M484 176 L535 129 H585 L536 176 L585 223 H535Z',gold,ivory,4)
+   if(fish){
+    draw('M612 172 Q702 64 815 154 L903 93 Q877 174 903 242 L815 194 Q704 279 612 172Z',gold,ivory,6)
+    draw('M677 125 Q762 60 807 122 Q736 96 677 125 M687 224 Q742 266 797 217',red)
+    draw('M678 124 Q720 175 678 221','',ink,8)
+    for(let x=715;x<800;x+=24)draw('M'+x+' 150 q28 22 0 44','',red,6)
+    g.fillStyle=ink;g.beginPath();g.arc(657,163,12,0,tau);g.fill()
+   }else{
+    draw('M724 90 Q843 44 878 156 L859 146 Q899 180 900 221 L876 204 L907 281 L839 267Z',gold)
+    draw('M652 303 Q754 239 740 172 Q721 192 684 196 L640 228 Q613 235 600 198 L662 112 L653 69 L691 94 L716 43 L726 89 Q804 77 830 181 L870 304Z',ivory)
+    draw('M737 97 Q811 121 807 260 M671 112 L737 172 M622 172 L648 217','',red,10)
+    draw('M681 136 Q695 117 711 129 Q702 149 681 136 M609 197 l18 -11 -9 15Z',ink)
+    draw('M684 282 Q789 213 843 213','',gold,14)
+    flower(g,749,176,21);flower(g,809,238,24)
+   }
+  })
+ }
+ const horse=enamel(false),fish=enamel(true)
+ function board(x,y,z,angle,width,material,right=false){
+  const holder=group(signs,x,y,z)
+  holder.rotation.y=angle;use(holder)
+  const h=width*352/960
+  put('wood',0,0,0,width+.07,h+.06,.12,0x643110)
+  const face=panel(holder,material,0,0,.063,width,h)
+  if(right)face.scale.x=-1
+  for(const a of [-1,1]){
+   put('b',0,a*h/2,0,width+.11,.048,.17,0xe6a030)
+   put('c',a*width*.36,h/2+.15,0,.027,.31,.027,0xf5ac34)
+   put('o',a*width*.36,-h/2-.086,0,.06,.103,.06,0xffab27)
+  }
+  put('wood',0,h/2+.31,0,width+.32,.095,.1,0x6e341d)
+ }
+ board(-3.17,4.02,34.21,0,3.56,horse)
+ board(-24.35,2.56,34.21,PI/2,2.88,horse,true)
+ board(-23.32,3.94,22.36,0,3.22,fish)
+ use(signs)
+ put('wood',-5,4.98,34.12,.14,.11,.36,0x773515)
+ put('wood',-24.64,3.40,34.55,.83,.11,.11,0x773515)
+ put('wood',-25,4.84,22.9,.13,.13,1.36,0x773515)
+ put('wood',-25,4.18,23.44,.14,1.46,.14,0x773515)
+ put('wood',-25,4.41,22.95,.1,1.13,.1,0x773515,0,0,-PI/4)
+ // An inlaid border follows the narrow passage between the stall and tower.
+ for(let i=0;i<16;i++){
+  const x=-3.65-i
+  put('b',x,.033,34.62,1,.018,.176,0x006761)
+  put('b',x,.047,34.62,.16,.016,.16,0xffc04c,PI/4)
+ }
+ use(city)
+ return signs
+}
