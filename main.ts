@@ -1496,13 +1496,19 @@ function carryWord(){
  say('“I’ll stay with her. Warn the palace guards!”',3)
  nearby()
 }
+let lookingBack=false
+function lookBack(){
+ lookingBack=!lookingBack
+ until=0
+ nearby()
+}
 function warnWatch(){
  if(dispatchState.stage!=='warn'||dist(0,-2)>5)return
  changeDispatch('warned')
- if(quietCity())say('“We have your message. The watch can rest.”',3)
+ if(quietCity())say('“We have your message. The watch can rest.”',3,'watchHorn')
  else{
   score.play('horn',.44,.87)
-  say('“Raise the standards! You reached us in time.”',4)
+  say('“Raise the standards! You reached us in time.”',4,'watchHorn')
  }
  nearby()
 }
@@ -2086,6 +2092,7 @@ function route(){
  return destination(journey,pos,riding,solved)
 }
 function faceRoute(){
+ lookingBack=false
  followTravel=null;close();marketTurn=framing=null
  const [,x,z]=route()
  yaw=Math.atan2(pos.x-x,pos.z-z);pitch=.13;nearby()
@@ -3094,6 +3101,9 @@ function nearby(){
  }
  if(tracked===null&&atFamily()){offer('Help the girl',helpChild);return}
  if(dispatchState.stage==='warn'&&dist(0,-2)<5){offer('Warn the guards',warnWatch);return}
+ if(lookingBack||dispatchState.stage==='warned'&&dispatchState.age<4&&speakingPrompt==='watchHorn'&&clock<until&&dist(0,-2)<5){
+  offer(lookingBack?'Return to watch':'Look back',lookBack);return
+ }
  if(!nearHorse()&&dist(homeHitch.x,homeHitch.z)<3.25&&hitch.distanceTo(homeHitch)>3.25){
   offer('Call the mare back',()=>{parkMare();nearby();save()});return
  }
@@ -3928,6 +3938,7 @@ try{followTurns=localStorage.conchFollowTurns!=='0'}catch{}
 let followTravel:{base:number,angle:number,time:number,stick:typeof touch.state.stick}|null=null
 let lookUntil=-1
 function manualLook(delta:number){
+ lookingBack=false
  signalAt=lessonViewAt=mareHello=-10
  if(transfer?.yard&&!transfer.manual){transfer.manual=true;yaw=transfer.startYaw+transfer.arc}
  if(care)care.manual=true
@@ -4430,6 +4441,7 @@ function frame(now){
  const offset=sideTitle ? .28*C.getFilmWidth()*C.aspect*Math.tan(C.fov*pi/360):0
  if(C.filmOffset!==offset){C.filmOffset=offset;C.updateProjectionMatrix()}
  streetEvent(dt)
+ if(lookingBack&&(!canSteer()||dispatchState.stage!=='warned'||dispatchState.age>=7.5||key('w')||key('s')||key('a')||key('d')||key(' ')||touch.state.stick))lookingBack=false
  if(!day)watchRelay.update(clock,mode==='play'&&found.has('The watch fires'))
  roadStar.visible=false
  let t=elapsed,html='',flash=0
@@ -4545,6 +4557,8 @@ function frame(now){
    html='<header>Palace watch</header><footer><span>'+(action===warnWatch?(mobile()?'The guards await':hint):dist(0,-2)<5&&riding?'Dismount to warn the guards':bearingTo(0,-2).arrow+' Palace guards · '+Math.round(dist(0,-2))+' m')+'</span></footer>'
   }
  }
+ if(lookingBack)html=mobile()?'':'<footer><span>'+prompt+'</span></footer>'
+ else if(action===lookBack&&!mobile()&&!panel)html='<footer><span>'+msg+'<br>'+prompt+'</span></footer>'
  if(day===13){
   if(high)html=(mobile()?'':'<footer class="descend"><span>E · Descend</span></footer>')+(lift>.91&&!hidden?marker(C,pos,yaw):'')
   else if(!witnessing&&!crossingStage){
@@ -4924,6 +4938,14 @@ function frame(now){
   const overhead=survey(ui.querySelector('.worldMap')!,landmarks,pos,yaw,riderMarker(),delta,i=>afloat||west.inside?[]:streetPath(pos,tripEnd(i),streetBlocked))
   S.fog.density=.0024
   R.render(S,overhead)
+ }else if(lookingBack){
+  // One fixed view of the live signal, without changing the player's heading.
+  signalView.copy(C,false)
+  signalView.position.set(-1.33,2.34,11.9)
+  signalView.lookAt(-1.25,1.36,20.66)
+  signalView.fov=2*Math.atan(Math.max(.254,.486/C.aspect))*180/pi
+  signalView.updateProjectionMatrix()
+  R.render(S,signalView)
  }else if(yardShot()){
   // A fixed cut from the open side of the yard keeps the saddle in view
   // even when the player has backed up to the horse.
