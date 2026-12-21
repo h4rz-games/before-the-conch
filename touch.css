@@ -103,6 +103,7 @@ aside.cameraTools{left:15px;transform:translateY(-50%);width:286px;padding:20px;
 @media(orientation:portrait){
  .mobile.playing .guidance{bottom:auto;top:calc(var(--top) + 51px)}
  .mobile.playing header+.guidance{top:calc(var(--top) + 78px)}
+ .mobile.playing .guidance + .rankGoal:has([data-a="Lane"]){top:calc(var(--top) + 138px)}
 }
 .heartBearing{display:inline-block;width:1.15em;color:#ffdc93;font:17px/1 Georgia,serif;vertical-align:-1px;letter-spacing:0}
 @media(orientation:landscape) and (max-width:610px){.mobile .ringName{display:none}}
