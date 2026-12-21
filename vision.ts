@@ -217,17 +217,17 @@ export function vision(space,camera,source){
  }
  const feather=panel(camera,painting(768,featherArt),.88,-1.66)
  feather.renderOrder=5
- function update(t){
+ function update(t,motion=t){
   feather.visible=t>=13.42&&t<18
   if(t<0)return
   const u=smooth(t,0,11.75)
   camera.position.set(4.2*sin(t*.64)*(1-u),2.7*cos(t*.4)*(1-u),108-98*(1-(1-u)**1.31))
   camera.lookAt(0,.12+u*.42,-12)
-  nebula.rotation.z=-.76+t*.008;gold.rotation.z=t*.028;aura.rotation.z=-t*.031
-  for(const [i,planet] of planets.entries())planet.rotation.y=t*(.047+.012*i)
-  form.position.y=-8.22+sin(t*1.1)*.08
-  cloth.material.uniforms.t.value=t;discs.forEach((d,i)=>d.rotation.z=(i?1:-1)*t*.45)
-  for(const mat of scarves)mat.uniforms.t.value=t
+  nebula.rotation.z=-.76+motion*.008;gold.rotation.z=motion*.028;aura.rotation.z=-motion*.031
+  for(const [i,planet] of planets.entries())planet.rotation.y=motion*(.047+.012*i)
+  form.position.y=-8.22+sin(motion*1.1)*.08
+  cloth.material.uniforms.t.value=motion;discs.forEach((d,i)=>d.rotation.z=(i?1:-1)*motion*.45)
+  for(const mat of scarves)mat.uniforms.t.value=motion
   space.visible=t<13.62
   const f=(t-13.42)/4.58
   feather.position.set(.15*sin(f*5),.56-.74*f,-1.66)

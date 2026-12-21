@@ -62,7 +62,7 @@ export function bowFlight(camera:T.PerspectiveCamera){
  }))
  light.frustumCulled=false;light.renderOrder=7;quill.renderOrder=8
  const wash=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-  transparent:true,depthTest:false,depthWrite:false,uniforms:{time:u.time},
+  transparent:true,depthTest:false,depthWrite:false,uniforms:{time:{value:0}},
   vertexShader:'varying vec2 v;void main(){v=position.xy;gl_Position=vec4(v,0.,1.);}',
   fragmentShader:`varying vec2 v;uniform float time;
   void main(){
@@ -76,24 +76,25 @@ export function bowFlight(camera:T.PerspectiveCamera){
  camera.add(quill,light,wash)
  const aim=new T.Vector2(),drift=new T.Vector2()
  function point(x,y){aim.set(x,y).clampLength(0,1)}
- function update(t,dt){
+ function update(t,dt,motion){
   wash.visible=t>10.4&&t<31
   quill.visible=light.visible=wash.visible
   if(!quill.visible){aim.set(0,0);drift.set(0,0);return}
   drift.lerp(aim,1-Math.exp(-dt*3.8))
   const h=Math.tan(camera.fov*PI/360),w=h*camera.aspect
+  wash.material.uniforms.time.value=t
   const flight=ease(t,11,14)*(1-ease(t,25,29))
   const pass=ease(t,10.4,13)
-  const x=(.49*ease(t,23,27)-.12*(1-pass)+flight*(.24*sin(t*1.03)+drift.x*.55))*w
-  const y=(.35*(1-pass)+flight*(-.25+.16*cos(t*1.27)+drift.y*.48))*h
+  const x=(.49*ease(t,23,27)-.12*(1-pass)+flight*(.24*sin(motion*1.03)+drift.x*.55))*w
+  const y=(.35*(1-pass)+flight*(-.25+.16*cos(motion*1.27)+drift.y*.48))*h
   const span=min(w,h)*(.5-.27*ease(t,20,26))
   quill.position.set(x,y,-1)
   quill.scale.setScalar(span)
-  quill.rotation.set(.22*sin(2*t),.54*sin(t*1.74),-.31+.35*sin(t*1.25)-drift.x*.52)
+  quill.rotation.set(.22*sin(2*motion),.54*sin(motion*1.74),-.31+.35*sin(motion*1.25)-drift.x*.52)
   quill.material.opacity=ease(t,12.9,13.6)*(1-ease(t,28.1,29))
-  u.time.value=t;u.tip.value.set(x,y);u.flow.value=ease(t,11.4,14)*(1-ease(t,22,25.6))
+  u.time.value=motion;u.tip.value.set(x,y);u.flow.value=ease(t,11.4,14)*(1-ease(t,22,25.6))
  }
- update(-1,0)
+ update(-1,0,0)
  return {point,update,drift}
 }
 
@@ -103,6 +104,11 @@ export function seekTeachers(camera:T.PerspectiveCamera){
  let x=2,z=0,target=0,seen=0
  function reset(){x=2;z=0;target=0;seen=0}
  function head(side:number){target=side}
+ function drag(dx,dy){
+  target=0
+  z=T.MathUtils.clamp(z+dx*14,-8,8)
+  x=T.MathUtils.clamp(x-dy*10,2,7)
+ }
  function explore(t,dt,right,forward){
   if(right||forward)target=0
   const speed=dt*4.6
@@ -115,14 +121,14 @@ export function seekTeachers(camera:T.PerspectiveCamera){
   if(t<8)return ''
   const side=Math.sign(z)
   if(near)seen|=side<0?1:2
-  const name=near?(side<0?'Bhishma · Grandfather':'Drona · Teacher'):'Explore the ranks'
+  const name=near?(side<0?'Bhishma · Grandfather':'Drona · Teacher'):'Drag to explore'
   const marker=(sign,name)=>'<button data-a="seek'+sign+'">'+name+'</button>'
   return '<div class="ranksView"><span>'+name+'</span><div>'+
    (near&&side<0?'':marker(-1,'← Bhishma'))+
    (near&&side>0?'':marker(1,'Drona →'))+
    (seen===3?'<button data-a="lowerBow">Lower Gandiva</button>':'')+'</div></div>'
  }
- return {reset,head,explore,ready:()=>seen===3}
+ return {reset,head,drag,explore,ready:()=>seen===3}
 }
 const lines:[number,number,string,string][]=[
  [36,41,'Arjuna','How can I shoot at them?'],

@@ -2571,7 +2571,7 @@ const bowCues:[number,Parameters<typeof score.play>[0],number,number,number,bool
  [110,'flute',.29,1.125,.3,true],[111,'silk',.26,.74,-.25,false],[113,'vina',.33,1.5,0,true],
  [115,'drum',.25,.74,0,true],[116,'shell',.3,1.24,.32,false]
 ]
-let replayVision=false,flightDirection=0
+let replayVision=false,flightDirection=0,visionTime=0
 function afterVision(){
  score.silence();paused=false
  if(replayVision){
@@ -2765,7 +2765,7 @@ function sequence(s){
  marketTurn=null
  prev=performance.now()
  if(mode==='tour')clock=returnClock
- if(s==='vision'){searchRanks.reset();flightDirection=0}
+ if(s==='vision'){searchRanks.reset();flightDirection=0;visionTime=0}
  if(s==='tour'){returnClock=clock;track('game_start',{mode:'tour'})}
  ride(0,false,clock,0,false);riding=false;stride=0;phase=0;traveller.userData.gesture=0
  dock();hush();score.resetTour(mode==='tour');practice.reset();charge=0;stargazing=aligning=false;mode=s;shot=9;elapsed=0;panel='';paused=false;hidden=false;aim=false;if(s==='conch')conch()}
@@ -3367,8 +3367,20 @@ onkeydown=e=>{
  if(e.key===' '&&aim&&!panel)e.preventDefault()
  const k=e.key.toLowerCase();keys.add(k);press(k)
 }
+let rankDrag:{id:number,x:number,y:number}|null=null
+R.domElement.addEventListener('pointerdown',e=>{
+ if(mode!=='vision'||paused||elapsed!==8||!e.isPrimary)return
+ rankDrag={id:e.pointerId,x:e.clientX,y:e.clientY}
+ if(e.isTrusted)R.domElement.setPointerCapture(e.pointerId)
+})
+R.domElement.addEventListener('lostpointercapture',()=>rankDrag=null)
 R.domElement.addEventListener('pointermove',e=>{
- if(mode==='vision'&&day===-1&&!paused&&e.buttons)plumeFlight.point(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight)
+ if(mode!=='vision'||paused||!e.buttons)return
+ if(elapsed===8&&rankDrag?.id===e.pointerId){
+  searchRanks.drag((e.clientX-rankDrag.x)/innerWidth,(e.clientY-rankDrag.y)/innerHeight)
+  rankDrag.x=e.clientX;rankDrag.y=e.clientY
+ }
+ if(day===-1)plumeFlight.point(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight)
 })
 function press(k){
  if(mode==='vision'){
@@ -4519,6 +4531,7 @@ function frame(now){
  // The camera waits for discovery at 8 and for free flight at 68–95.
  // The skipped intervals separate shots and never play their sound cues.
  if(mode==='vision'){
+  if(old>=66&&old<98)visionTime+=dt
   if(old<=8)elapsed=min(elapsed,8)
   if(old>=68&&old<=95){
    const direction=key('s')?-1:key('w')?1:flightDirection
@@ -4719,8 +4732,8 @@ function frame(now){
  if(!panel&&(html!==last||!ui.innerHTML&&html)){ui.innerHTML=html;last=html}else if(panel)last=''
  ui.style.visibility=hidden?'hidden':'';ui.className=panel==='photo'?'shooting':'';veil.style.opacity=panel==='photo'?'0':String(flash)
  city.visible=!day;war.visible=day>0;space.visible=day===-1;sky.visible=!space.visible;sky.position.copy(C.position)
- plumeFlight.update(mode==='vision'?(t<66?t-53:t<98?13+(t-66)/2:t-69):-1,dt)
- divine(cosmic)
+ plumeFlight.update(mode==='vision'?(t<66?t-53:t<98?13+(t-66)/2:t-69):-1,dt,visionTime)
+ divine(cosmic,mode==='vision'?visionTime:cosmic)
  if(mode==='vision'&&day===-1){
   const drift=plumeFlight.drift
   C.position.x+=drift.x*5
