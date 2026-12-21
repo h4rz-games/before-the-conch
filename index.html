@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Mahabharata · Before the Conch</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111525;color:#fff1cc;font:18px Georgia,serif;text-align:center;overflow:hidden}canvas,#ui,#veil{position:absolute;inset:0;width:100%;height:100%}#ui,#veil{pointer-events:none}#ui{box-shadow:inset 0 0 13vw #200c1644}#veil{background:radial-gradient(#fff5cc,#e89546);opacity:0}section,aside,footer,header{position:absolute;left:50%;transform:translateX(-50%);width:100%;text-shadow:0 2px 8px #180915}section{bottom:0;padding:13vh 0 6vh;background:linear-gradient(transparent,#100f21db 72%)}h1,h2,h3,button,small,header{font-weight:400;text-transform:uppercase;letter-spacing:.22em}h1{font-size:min(7vw,10vh);margin:0;line-height:1.1}h2{font-size:clamp(15px,2vw,32px);color:#ffd988;margin:.35em}h3{font-size:21px}p{font-style:italic;line-height:1.5}button,aside,input{pointer-events:auto}button{cursor:pointer;border:1px solid #dca95e80;color:inherit;background:#161627d9;padding:14px 19px;font:12px Georgia;margin:4px;letter-spacing:.15em}button:hover,button:focus{background:#884628;border-color:#ffe092}aside{top:50%;transform:translate(-50%,-50%);background:#101426f5;padding:26px;width:min(92vw,540px);border:1px solid #dba958;outline:1px solid #dba95877;outline-offset:-8px;max-height:95vh;overflow:auto}aside button{display:block;margin:7px auto;min-width:75%}footer{bottom:5%;font-size:17px}footer span,header{background:#141322cf;padding:12px 20px;display:inline-block}header{top:3%;width:auto;font-size:12px}small{font-size:11px;letter-spacing:.12em}label{display:flex;justify-content:space-between;margin:12px}input{accent-color:#d39f45}b{color:#ffd47d}i{color:#ffdc90}svg{max-height:40vh}g{cursor:pointer;pointer-events:auto}g:hover{fill:white}#ui.shooting{box-shadow:none}
+#opening{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at 50% 40%,#332846,#171830 52%,#0a0e20);color:#ffe4ae}
+#opening:before,#opening:after{content:"";position:absolute;inset:clamp(9px,2.4vmin,24px);border:1px solid #c4915480;pointer-events:none}
+#opening:after{margin:5px;border-color:#c4915438}
+#opening svg{height:min(30vh,47vw,225px);width:auto;filter:drop-shadow(0 0 15px #ed8e4566);margin-bottom:3vh}
+#opening h1{font-size:min(7vw,7vh,56px);padding-left:.22em}
+#opening h2{font-size:min(3.3vw,3.4vh,21px);color:#e0a962}
+#opening p,#status{width:min(76vw,380px);font-size:clamp(15px,2.2vh,18px);margin:4vh 0 1vh}
+#stage{font-style:italic}
+#detail{font-size:13px;letter-spacing:.075em;color:#e4c5a0;font-variant-numeric:tabular-nums}
+#load{display:block;width:100%;height:3px;appearance:none;border:0;background:#5e4650;margin:15px auto}
+#load.scene{mask:repeating-linear-gradient(to right,black 0 calc(20% - 3px),transparent calc(20% - 3px) 20%)}
+#load::-webkit-progress-bar{background:#5e4650}
+#load::-webkit-progress-value{background:linear-gradient(90deg,#ad5c37,#ffdc89)}
+#load::-moz-progress-bar{background:#ffdc89}
+@media(max-height:420px){#opening svg{height:21vh}#opening p,#status{margin-top:2vh}}
+</style>
+<body><canvas></canvas><div id="veil"></div><div id="ui"></div>
+<div id="opening">
+ <svg viewBox="-110 -110 220 220" fill="none" stroke="#ecbb71" aria-hidden="true">
+  <defs>
+   <path id="leaf" d="M0 0 Q-43 -38 0 -89 Q43 -38 0 0Z M0 -18V-79 M-4 -94L0 -102 4 -94 0 -90Z"/>
+   <g id="quarter"><use href="#leaf"/><use href="#leaf" transform="rotate(22.5)"/><use href="#leaf" transform="rotate(45)"/><use href="#leaf" transform="rotate(67.5)"/></g>
+   <g id="lotus"><use href="#quarter"/><use href="#quarter" transform="rotate(90)"/><use href="#quarter" transform="rotate(180)"/><use href="#quarter" transform="rotate(270)"/></g>
+  </defs>
+  <circle r="105" stroke-dasharray="1 4"/><circle r="90" opacity=".5"/>
+  <use href="#lotus" fill="#943e3633"/><circle r="54" fill="#211830"/>
+  <use href="#lotus" transform="rotate(11.25) scale(.57)" fill="#c7743544" stroke-width="2"/>
+  <circle r="17" fill="#492235"/><circle r="12" fill="#ffda8c"/>
+ </svg>
+ <h1>Mahabharata</h1><h2>Before the Conch</h2>
+ <div id="status" role="status"><div id="stage">Opening the manuscript</div>
+ <progress id="load" aria-labelledby="stage" max="1" value="0"></progress><div id="detail">Preparing the journey</div></div>
+</div>
+<script type="module" src="./boot.ts"></script>

@@ -1,0 +1,18 @@
+Before the Conch — human anatomy sources
+
+MakeHuman community repository, revision a8bc2d54ff0ac92e78ff71431b1023eda42bf482
+https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data
+
+3dobjs/base.obj
+targets/macrodetails/{african,asian,caucasian}-{female,male}-young.target
+
+Each of these seven files explicitly states its CC0 release in September 2020.
+https://creativecommons.org/publicdomain/zero/1.0/
+The original file headers identify Data Collection AB, Joel Palmius and Jonas
+Hauquier. The target headers also identify original creator Manuel Bastioni.
+The source copies are in model-source with their headers intact.
+
+The Blender script people.py blends and reposes the meshes and adds original
+attire, hair, eyes, ornaments, vertex colors and a simplified soldier mesh.
+The ranks.py script uses the same anatomy to make three braced infantry variants with original shields, spears and helmets.
+No models were extracted from the reference games.

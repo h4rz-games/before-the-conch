@@ -1,0 +1,1 @@
+{"name":"before-the-conch","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build --base=./","preview":"vite preview"},"dependencies":{"three":"0.187.0"},"devDependencies":{"vite":"8.4.2","typescript":"5.9.3"}}

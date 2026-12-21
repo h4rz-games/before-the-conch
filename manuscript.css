@@ -1,0 +1,64 @@
+aside.atlas,body.mobile aside.atlas{display:grid;grid-template-columns:1fr minmax(174px,24%);align-items:center;gap:0 20px;width:min(96vw,1040px);background:linear-gradient(120deg,#1c1c34fa,#111529fa);padding:22px 26px}
+aside.atlas svg,body.mobile aside.atlas svg{grid-row:2;max-height:68dvh;width:100%;text-shadow:none}
+.atlas h3,.atlas p{grid-column:1/-1;margin:8px auto 13px}
+.atlas p{font-size:15px;margin:12px 0 3px}
+.atlas em{color:#6df9f2;font-style:normal}
+.dispatchLabel{white-space:nowrap;color:#ffcab0}
+.dispatchLabel:before{content:'';display:inline-block;width:.95em;height:.76em;margin-right:.36em;background:#e45442;clip-path:polygon(0 0,100% 0,72% 40%,100% 77%,12% 77%,12% 100%,0 100%)}
+@media(prefers-reduced-motion:no-preference){
+ .dispatchTrail{animation:dispatchFlow 1.6s linear infinite}
+ @keyframes dispatchFlow{to{stroke-dashoffset:-4}}
+}
+@media(max-width:390px){
+ body.mobile aside.atlas p{font-size:12px;line-height:1.22}
+}
+.atlas .places{display:grid;gap:6px;grid-template-columns:1fr}
+aside.atlas .places button{min-width:0;padding:7px 8px;font-size:12px;text-align:left;width:100%;margin:0;min-height:44px;display:flex;align-items:center;gap:10px;letter-spacing:.065em}
+.atlas .places span{border:1px solid #f0bc75a6;border-radius:50%;color:#f1c681;min-width:24px;padding:4px 2px;text-align:center}
+.atlas .places [disabled]{color:#ccc2a2a6;border-color:#aa804655;cursor:default;background:#161627}
+.atlas .places [disabled] span{color:inherit;border-color:#aa804655}
+.atlas .places i{margin-left:auto;position:relative;height:8px;width:8px;background:#af9674}
+.atlas .places i:before{content:'';position:absolute;left:1px;top:-5px;border:1px solid #af9674;width:4px;height:6px;border-radius:5px}
+.atlas .places button:last-child{justify-content:center;background:#703e2a85}
+.atlas svg g:not([data-a]){cursor:default}
+.atlas svg [data-a]:hover circle:first-child{fill:#0a6d69}
+.journal{width:min(94vw,610px);background:linear-gradient(135deg,#191934fa,#121629fa)}
+.journal article{display:flex;align-items:center;text-align:left;border-block-start:1px solid #c1905f68;padding:13px 0;gap:16px}
+.journal article svg{width:72px;flex:none}
+.journal b{font-weight:400;letter-spacing:.09em;font-variant:small-caps;font-size:20px}
+.journal article p{margin:4px 0;font-size:16px;line-height:1.35}
+.unwritten svg{width:120px;margin:8px}
+.unwritten p{max-width:330px;margin:6px auto 24px}
+.mobile .journal article svg{width:54px}
+.mobile .journal article{gap:10px}
+.mobile .journal article p{font-size:15px}
+@media(orientation:landscape) and (max-height:570px){
+ body.mobile aside.atlas{grid-template-columns:1fr minmax(232px,45%);padding:10px 14px;column-gap:10px;max-width:790px}
+ body.mobile aside.atlas h3{margin:4px 0 6px}
+ body.mobile aside.atlas svg{max-height:min(66dvh,calc(100dvh - 105px))}
+ body.mobile aside.atlas p{font-size:12px;margin:5px 0}
+ body.mobile aside.atlas .places{grid-template-columns:1fr 1fr;gap:4px}
+ body.mobile aside.atlas button{font-size:10px;gap:4px;padding:3px;letter-spacing:0}
+ .atlas .places i{display:none}
+}
+@media(orientation:portrait){
+ aside.atlas,body.mobile aside.atlas{grid-template-columns:1fr;max-width:660px;padding:14px}
+ aside.atlas svg,body.mobile aside.atlas svg{max-height:42dvh}
+ .atlas .places{grid-template-columns:1fr 1fr;margin-top:10px}
+ body.mobile aside.atlas .places button{font-size:10px;gap:6px;padding:4px;letter-spacing:.01em}
+ .atlas p{font-size:13px;margin-top:6px}
+}
+.atlas svg g,.atlas svg g *,.journal svg *{pointer-events:none;cursor:default}.atlas svg g[data-a],.atlas svg g[data-a] *{pointer-events:auto;cursor:pointer}
+aside.journal{display:flex;flex-direction:column}
+.journal .leaves{overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.journal button{flex:none}
+@media(max-height:440px){.unwritten svg{width:66px;margin:0}.unwritten p{margin-bottom:5px}}
+.atlas strong{display:block;color:#ffdf76;font-weight:normal;margin-bottom:4px;text-wrap:balance}
+aside.atlas .places button[aria-current]{color:#ffe293;border-color:#f8c051;background:#402a22}
+.atlas .places [aria-current] span{color:#ffdf76;border-color:currentColor}
+@media(orientation:landscape) and (max-height:570px){
+ body.mobile aside.atlas.guided svg{max-height:calc(100dvh - 125px)}
+ body.mobile aside.atlas.guided p{margin:4px 0 0}
+}
+.atlas .places [aria-current] i{display:block;flex:none;background:#ffdc84}
+.atlas .places [aria-current] i:before{border-color:#ffdc84}
