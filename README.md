@@ -83,6 +83,10 @@ The oxen and the other draught animals share the modeling helpers in sculpt.py. 
 
 Rebuild the bundled procession.glb with `blender -b -P procession.py`. The script creates the animal meshes, tack, harness, chariot and simplified distant models from scratch. The riding animation in procession.ts uses distance traveled for footfalls and hoof dust. It approximates hoof contact on flat ground and does not adjust each hoof to sloping terrain.
 
+**Arjuna’s Vision** is a standalone replay from the title menu, also available at the Day 1 chariot. Move with WASD or select the two warriors in either order. Lower Gandiva with E or the on-screen control. Drag to look around during the vision, hold W or S to travel, or tap the flight controls. Space pauses and Escape leaves.
+
+This is an interactive interpretation of [Arjuna seeing his kin](https://vedabase.io/en/library/bg/1/26/), [his request](https://vedabase.io/en/library/bg/11/3/) and [his decision](https://vedabase.io/en/library/bg/18/73/). The feather and free flight are visual inventions. The optional conversation moves [Arjuna’s childhood memory of Bhishma](https://sacred.tardis.digital/verse/mbh-6-108-6) earlier in the story.
+
 The chariot conversation paraphrases the Bhagavad Gita on [action and its fruits](https://www.holy-bhagavad-gita.org/chapter/2/verse/47/), [equanimity](https://www.holy-bhagavad-gita.org/chapter/2/verse/48/) and [deliberation and choice](https://www.holy-bhagavad-gita.org/chapter/18/verse/63/). The premise of the practice crossing draws on [Drona Parva XXXIII](https://www.wisdomlib.org/hinduism/book/the-mahabharata-mohan/d/doc493022.html). The courier, replies and promises are original fiction.
 
 ## Original sound and art references

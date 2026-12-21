@@ -31,6 +31,7 @@ import {galleries,gateCarving,westSigns} from './ornament'
 import {soundtrack} from './music'
 import {mobile,controls} from './touch'
 import {hull,cascades,highlands,morningMist} from './river'
+import {bowFlight,chariotShot,seekTeachers} from './bow'
 import {vision,crossing} from './vision'
 import {range} from './astras'
 import {volley} from './volley'
@@ -1230,20 +1231,40 @@ arjuna.userData.grip=true
 const gandiva=armament(arjuna,false,true)
 let lineStart=0,chariotStart=0,answering=false
 function stageChariot(){
- const speaking=mode==='play'&&day===1&&panel==='talk'
+ const film=mode==='vision'
+ const speaking=film||mode==='play'&&day===1&&panel==='talk'
  for(const arrow of suspendedArrows)arrow.visible=!speaking
  const t=speaking?clock-chariotStart:0
- const lower=smoothstep01(t/1.26)
- const nod=speaking&&answering?sin(pi*min(1,(clock-lineStart)/1.48)):0
- gandiva.rotation.z=speaking?-.88*(1-lower):0
+ const lower=film?smoothstep01((elapsed-33)/8)-smoothstep01((elapsed-109)/6):speaking&&chariotLine==='resolve'?1-smoothstep01((clock-lineStart)/1.36):smoothstep01(t/1.26)
+ const nod=film?sin(pi*smoothstep01((elapsed-45)/6))+sin(pi*smoothstep01((elapsed-100)/5)):speaking&&answering?sin(pi*min(1,(clock-lineStart)/1.48)):0
+ gandiva.rotation.z=speaking?-.88*(1-lower)+(film&&elapsed>27&&elapsed<41?.021*sin(elapsed*18)*sin(pi*(elapsed-27)/14):0):0
  arjuna.rotation.y=pi+.32+.26*lower
- arjuna.rotation.x=.083+.065*lower
+ arjuna.rotation.x=.083+.065*lower+(film?.012*sin(elapsed*1.8):0)
  arjuna.userData.regard.set(.32+.11*lower,-.19+.25*lower,0)
  krishna.userData.regard.set(-.47-.34*lower,.045+.26*nod,.44*nod)
 }
 c(.897,2.645,.572,.052,3.65,.052,gold)
 o(.897,4.47,.572,.12,.23,.12,gold)
 const waveStandard=standard(day1)
+const teachers=group(day1)
+for(const side of [-1,1]){
+ const elder=actor(teachers,9,0,5*side,'elder',side<0?0xfff4d4:0xc86423,gold,side<0?1.13:1.05,-pi/2)
+ elder.userData.gesture=0
+ elder.userData.grip=true
+ if(side<0){
+  root=elder
+  for(let i=-5;i<=5;i++){
+   const len=.14-.015*abs(i)
+   o(i*.015,1.58-len*.64,.098,len*.25,len,.044,abs(i)%2?0xe4d9c7:0xf9efdc,0,i*.05)
+  }
+  for(const sign of [-1,1]){
+   o(sign*.216,1.36,0,.123,.093,.156,0x89532b)
+   o(sign*.216,1.38,0,.124,.078,.16,gold)
+  }
+  root=day1
+ }
+ armament(elder,false,true)
+}
 
 root=day10
 // The underside of the baked pose sets each shaft's height. The three
@@ -1393,6 +1414,7 @@ for(let i=0;i<7;i++){
  if(a===.17&&!animal)pole(x,0,z,4,gold)
  }}
 await progress(3)
+const plumeFlight=bowFlight(C),searchRanks=seekTeachers(C)
 const divine=vision(space,C,krishna),transition=crossing(C,city)
 dressKrishna(krishna,court.get('Krishna').role)
 const traveller=actor(hero,0,0,0,'prince',0x06645f,0xb52327,1.055)
@@ -1996,11 +2018,11 @@ function talk(name,line,...options:[string,()=>void][]){
  if(day===1){
   if(!ui.querySelector('.exchange'))chariotStart=clock
   lineStart=clock;answering=name==='Krishna'
-  const focus=answering?-.14:.12
-  view(V(1.18,2.84,-2.14),V(focus,innerHeight<450?2.04:2.14,0))
+  const focus=answering?-.26:.29
+  view(V(answering?.87:-.83,2.69,-1.94),V(focus,innerHeight<450?2.13:2.21,0))
  }
  const spoken=line
- const verse=name==='Krishna'&&day===1&&chariotLine!=='promise'?chariotLine:''
+ const verse=day!==1?'':chariotLine==='resolve'?'18.73':name==='Krishna'&&chariotLine!=='promise'?chariotLine:''
  if(verse)line+='<small class="verse">Bhagavad Gita '+verse+' · paraphrase</small>'
  replies=options.map(o=>o[1])
  ui.innerHTML='<div role="dialog" aria-labelledby="speaker"><div class="dialogTools">'+button('Leave','Leave')+'<button data-a="Read" hidden>Read aloud</button>'+button('Save &amp; quit','Main menu')+'</div><aside class="exchange"><h3 id="speaker">'+name+'</h3><p>'+line+'</p><div>'+options.map(([text],i)=>button(text,'reply'+i)).join('')+'</div></aside></div>'
@@ -2502,7 +2524,8 @@ let chariotLine='',briefReturn=''
 function resumeChariot(line){
  if(line==='question')dilemma()
  else if(line==='promise'&&journey.promise)chariotLesson()
- else if(line==='18.63'&&['duty','balance'].includes(journey.teaching))reflectOnChoice()
+ else if(line==='18.63')reflectOnChoice()
+ else if(line==='resolve')resolveArjuna()
  else if(line==='2.47'&&journey.teaching==='duty'||line==='2.48'&&journey.teaching==='balance')showTeaching()
  else return false
  return true
@@ -2515,10 +2538,8 @@ function chariotLesson(){
 }
 function dilemma(){
  chariotLine='question'
- const memory=journey.shot?'At the pool, a fish. Here, my own kin. ':'My teacher and my cousins stand against me. '
- talk('Arjuna',memory+'What victory is worth their lives?',
- ['Lay down the bow?',()=>teaching('duty')],['What if we fail?',()=>teaching('balance')],
- ['See the vision',()=>sequence('vision')])
+ talk('Arjuna','Krishna, there stands Bhishma. I sat on his lap as a child. How can I raise my bow against him?',
+ ['Listen to Krishna',()=>teaching('duty')],['What if we lose?',()=>teaching('balance')])
 }
 function teaching(choice){
  journey.teaching=choice
@@ -2528,13 +2549,35 @@ function teaching(choice){
 function showTeaching(){
  const duty=journey.teaching==='duty'
  chariotLine=duty?'2.47':'2.48'
- talk('Krishna',duty?'Do the work that is yours. You cannot command its fruit.':'Meet success and failure with the same steady mind.',
- ['Follow Abhimanyu',()=>startWitness(chariotLine)],['Who decides?',reflectOnChoice],['See the vision',()=>sequence('vision')])
+ talk('Krishna',duty?'Arjuna, you can choose your action. You cannot choose its fruit. Do not let that stop you from acting.':'Arjuna, steady yourself before you act. Whether you win or lose, keep that same balance.',
+ ['See what Arjuna sees',()=>sequence('vision')],['Stay with Arjuna',reflectOnChoice],
+ [duty?'And if we lose?':'What can I choose?',()=>teaching(duty?'balance':'duty')])
 }
 function reflectOnChoice(){
  chariotLine='18.63'
- talk('Krishna','I have offered counsel. Think it over. The choice is yours.',
- ['Follow Abhimanyu',()=>startWitness(chariotLine)],['Witness the universal form',()=>sequence('vision')],['Stay beside Arjuna',leaveTalk])
+ talk('Krishna','Arjuna, think deeply about all you have heard. Now decide for yourself.',
+ ['Listen to Arjuna',resolveArjuna])
+}
+function resolveArjuna(){
+ chariotLine='resolve'
+ talk('Arjuna','My doubt has lifted, Krishna. I know what I must do.',
+ ['Recall the teaching',dilemma],['Follow Abhimanyu',()=>startWitness(chariotLine)],['Return at dawn',sunrise])
+}
+const bowCues:[number,Parameters<typeof score.play>[0],number,number,number,boolean][]=[
+ [0.1,'wind',.33,.78,-.3,false],[1,'shell',.28,.8,.5,false],[6,'horn',.21,.76,-.5,false],
+ [35,'draw',.13,.67,-.25,false],[40,'silk',.24,.82,-.3,false],
+ [60,'wind',.25,.8,.17,false],[63,'gust',.28,.75,0,false],[64,'chime',.27,.82,.2,true],
+ [99,'wind',.22,.82,.3,false],[106,'vina',.32,.75,-.25,true],[108,'vina',.3,1,-.15,true],
+ [110,'flute',.29,1.125,.3,true],[111,'silk',.26,.74,-.25,false],[113,'vina',.33,1.5,0,true],
+ [115,'drum',.25,.74,0,true],[116,'shell',.3,1.24,.32,false]
+]
+let replayVision=false,flightDirection=0
+function afterVision(){
+ score.silence();paused=false
+ if(replayVision){
+  replayVision=false;sequence('intro');day=0;panel='menu';drawPanel();return
+ }
+ go(1);walk(0);resolveArjuna()
 }
 function startWitness(line=''){
  go(13)
@@ -2722,6 +2765,7 @@ function sequence(s){
  marketTurn=null
  prev=performance.now()
  if(mode==='tour')clock=returnClock
+ if(s==='vision'){searchRanks.reset();flightDirection=0}
  if(s==='tour'){returnClock=clock;track('game_start',{mode:'tour'})}
  ride(0,false,clock,0,false);riding=false;stride=0;phase=0;traveller.userData.gesture=0
  dock();hush();score.resetTour(mode==='tour');practice.reset();charge=0;stargazing=aligning=false;mode=s;shot=9;elapsed=0;panel='';paused=false;hidden=false;aim=false;if(s==='conch')conch()}
@@ -2776,7 +2820,7 @@ function drawPanel(){
   const saved=readJourney()
   const warning=sessionOnly?sessionNotice:saved===null?'Your save cannot be read. Starting anew will ask before replacing it.':''
   body=menu('Before the Conch',soundCheck+(warning?'<p>'+warning+'</p>':'')+
-   ['Begin Journey',...(saved?['Continue Journey']:[]),'Free Exploration','Cinematic Tour','Settings'].map(x=>button(x)).join(''))
+   ['Begin Journey',...(saved?['Continue Journey']:[]),'Arjuna’s Vision','Free Exploration','Cinematic Tour','Settings'].map(x=>button(x)).join(''))
  }
  if(confirmingStart())body='<aside role="alertdialog" aria-labelledby="startTitle" aria-describedby="startWarning">✧<h3 id="startTitle">'+panel+'?</h3><p id="startWarning">Starting '+(panel==='Begin Journey'?'a new guided journey':'free exploration')+' will replace your saved journey progress and journal.</p>'+button('Cancel')+button('Replace save and start')+'</aside>'
  if(panel==='pause'&&!trial)body=menu('Journey paused',button('Save &amp; quit','Main menu')+(!free&&!day?button('Journey guide'):'')+soundCheck+(mobile()?'<p>Drag to look around. Push the stick to its edge to run.</p>':'<p>Click the world for mouse look · Esc releases and pauses<br>Arrow keys look around · Drag also works<br>WASD to move · Shift to run · Space to jump · E to interact · F to ride<br>V view · M map · J journal · T timeline<br>P photo · H hide · Esc pause</p>')+['Map','Journal',...(day?['Timeline']:[]),'photo','Settings','Reset position'].map(x=>button(x==='photo'?'Photo mode':x,x)).join(''))
@@ -2809,6 +2853,13 @@ ui.oninput=e=>{let v=+e.target.value;switch(e.target.dataset.k){case'follow':fol
 function close(){stopReading();score.stopTest();if(beforePhoto){yaw=beforePhoto.yaw;pitch=beforePhoto.pitch;cityHour=beforePhoto.cityHour;beforePhoto=null}last="";if(panel==='photo'){cameraTools.dispose();freeze=bars=false;C.fov=C.aspect<.8?72:58;C.updateProjectionMatrix()}panel='';hidden=false;ui.innerHTML=''}
 ui.onclick=e=>{
  let a=e.target.closest('[data-a]')?.dataset.a;if(!a)return
+ if(a==='Arjuna’s Vision'){replayVision=true;sequence('vision');return}
+ if(a==='recede'){if(!paused){flightDirection=-1}return}
+ if(a==='seek-1'||a==='seek1'){if(!paused)searchRanks.head(a==='seek1'?1:-1);return}
+ if(a==='fly'){if(!paused)flightDirection=flightDirection?0:1;return}
+ if(a==='turnBack'){if(!paused){elapsed=96;flightDirection=0}return}
+ if(a==='lowerBow'){press('e');return}
+ if(a==='holdVision'||a==='exitVision'){press(a==='holdVision'?' ':'escape');return}
  if(panel==='talk'&&a!=='Main menu'){
   if(a!=='Read')stopReading()
   if(a==='Leave')leaveTalk()
@@ -3085,7 +3136,7 @@ function nearby(){
   afloat=true;vy=0;first=false;yaw=heading;pitch=.244;pos.copy(boats[0].position);save()
  })
  if(day){
- if(day===1&&dist(0,0)<9)offer(journey.promise?'Speak with Krishna':'Listen to Arjuna & Krishna',chariotLesson)
+ if(day===1&&dist(0,0)<9)offer(journey.promise?'Speak with Krishna':'See through Arjuna’s eyes',journey.promise?chariotLesson:()=>sequence('vision'))
  if(day===13){
   if(witnessing){
    if(high)offer('Descend',()=>high=false)
@@ -3316,7 +3367,17 @@ onkeydown=e=>{
  if(e.key===' '&&aim&&!panel)e.preventDefault()
  const k=e.key.toLowerCase();keys.add(k);press(k)
 }
+R.domElement.addEventListener('pointermove',e=>{
+ if(mode==='vision'&&day===-1&&!paused&&e.buttons)plumeFlight.point(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight)
+})
 function press(k){
+ if(mode==='vision'){
+  if(!paused&&elapsed>=68&&elapsed<=95&&k==='e'){if(elapsed===95)elapsed=96;else flightDirection=flightDirection?0:1;return}
+  if(!paused&&elapsed===8&&k==='e'&&searchRanks.ready()){elapsed=33;score.play('silk',.3);return}
+  if(k===' '){paused=!paused;prev=performance.now();score.haltScore(paused,false)}
+  if(k==='escape')afterVision()
+  return
+ }
  if(trial&&!panel&&k!=='escape'&&k!=='h'){
   if(k==='e')laneMode(false)
   if(k==='r')laneMode(true)
@@ -3353,7 +3414,7 @@ function press(k){
   return
  }
  if(mode==='intro'){if(k==='escape')close();if(k===' '||k==='enter'){panel='menu';drawPanel()}return}
- if(mode!=='play'){if(k==='escape')mode==='vision'?sunrise():go(1);return}
+ if(mode!=='play'){if(k==='escape')go(1);return}
  if(panel==='memory'){
   if(['escape','e',' ','enter','t','m','p'].includes(k)){
    close()
@@ -4455,6 +4516,17 @@ function frame(now){
  const cameraDt=dt
  if(freeze)dt=0
  if(!paused&&!panel)elapsed+=delta
+ // The camera waits for discovery at 8 and for free flight at 68–95.
+ // The skipped intervals separate shots and never play their sound cues.
+ if(mode==='vision'){
+  if(old<=8)elapsed=min(elapsed,8)
+  if(old>=68&&old<=95){
+   const direction=key('s')?-1:key('w')?1:flightDirection
+   elapsed=T.MathUtils.clamp(old+direction*dt*2.6,68,95)
+   if(elapsed===95||elapsed===68)flightDirection=0
+  }else if(old<68&&elapsed>=68)elapsed=68
+  if(elapsed>=42&&old<42)elapsed=60
+ }
  if(!freeze)clock+=dt
  rotateRanks(rings,mode==='tour'?elapsed:clock,dt,mode==='play'&&day===13&&(journey.returning||!!crossingStage))
  if(mode==='play'&&Math.floor(elapsed/5)!==Math.floor(old/5))save()
@@ -4493,9 +4565,15 @@ function frame(now){
  else {day=1;view(V(0,3+(t-4)*5,9+(t-4)*6),V());html='<section><h1>Kurukshetra</h1><h2>The Field of Dharma</h2></section>'}
  if(t>11){go(1);walk(0)}
  }else if(mode==='vision'){
- if(t<1.6)C.position.y+=dt*1.34
- else day=-1
- if(t>=19.6){sunrise();walk(0)}
+ if(t>=121){afterVision();return}
+ day=t>=66&&t<98?-1:1
+ const sideways=key('d')-key('a')+key('arrowright')-key('arrowleft')
+ const ahead=key('w')-key('s')+key('arrowup')-key('arrowdown')
+ html=(t<=8?searchRanks.explore(t,dt,sideways,ahead):chariotShot(t,C))+'<div class="bowTools">'+button(paused?'Resume':'Pause','holdVision')+button(replayVision?'Exit':'Skip','exitVision')+'</div>'
+ if(t>=68&&t<=95)html+='<div class="ranksView">'+(t===68?'<span>Drag to look around</span>':'')+'<div>'+(t>69&&!flightDirection?button('Fly back','recede'):'')+(t===95?button('Return to Arjuna','turnBack'):button(flightDirection?'Hover':'Fly closer','fly'))+'</div></div>'
+ const x=key('arrowright')-key('arrowleft')+key('d')-key('a'),y=key('arrowup')-key('arrowdown')
+ if(!paused&&t>8&&(x||y))plumeFlight.point(x,y)
+ flash=1-smoothstep01(t/2)+smoothstep01((t-119)/2)+(t>=33?1-smoothstep01((t-33)/.8):0)
  }else{
  advanceShot(dt)
  if(!panel&&aim&&hit&&shot>=2.95&&shot<9&&lessonShot){
@@ -4593,7 +4671,7 @@ function frame(now){
   else if(crossingStage==='done')html=html.replace(/<header>.*?<\/header>/,'')+escortControls()
   else if(!witnessing)html+='<div class="rankGoal">The return crossing</div>'
  }
- if(day===1&&(t<7||!action))html+='<div class="rankGoal dilemma">'+(action?'Arjuna lowers his bow. Listen beside the chariot.':bearingTo(0,0).arrow+' The chariot · '+Math.round(dist(0,0))+' m')+'</div>'
+ if(day===1&&!action)html+='<div class="rankGoal dilemma">'+bearingTo(0,0).arrow+' The chariot · '+Math.round(dist(0,0))+' m'+'</div>'
  if(lessonViewAt>=0&&!free){
   const t=clock-lessonViewAt
   const cue=t<1.35?'Arjuna · Imagined practice':t<2.56?'Read the reflection':t<releaseAt?'Far pass · Right to left':t<strikeAt?'Release ahead of the fish':'Through the ring'
@@ -4625,9 +4703,9 @@ function frame(now){
  if(trial)html='<div class="laneHUD">'+trial.hud(charge,mobile())+'</div>'+(mobile()?'':'<button class="pausePlay" data-a="Pause">Esc · Menu</button>')
  if(mobile()&&mode==='tour'&&paused)html=''
  touch.update({trial,mode,panel,hidden,paused,day,riding,changing:!!transfer,inFlight:aim&&shot<(hit?2.95:volleyEnd),nearHorse:nearHorse(),aim,aligning,stargazing,afloat,action:touchAction,prompt,high})
- const cosmic=mode==='vision'?t-1.6:mode==='tour'&&t>=142&&t<160?t-142:-1
+ const cosmic=mode==='vision'&&day===-1?(t-66)*.418:mode==='tour'&&t>=142&&t<160?t-142:-1
  const shift=mode==='conch'?t:mode==='tour'?t-78:-1
- const dark=mode==='vision'||mode==='tour'&&t>=141&&t<161
+ const dark=mode==='tour'&&t>=141&&t<161
  if(cosmic>13.5&&!paused)html='<section style="padding:0;bottom:12%;background:none;opacity:'+min(smoothstep01((cosmic-13.7)*1.5),smoothstep01((18-cosmic)*1.63))+';font:italic clamp(19px,3.4vh,38px)/1.55 Georgia;color:#ffe9b8">In every beginning, an ending.<br>In every ending, another beginning.</section>'
  if(waitingForSound==='prompt')html='<footer>Tap to restore sound · Tour continues shortly</footer>'
  if(shift>=0&&shift<7.9)flash=.11*smoothstep01((shift-3.25)/.75)*(1-smoothstep01((shift-4)/1.34))
@@ -4636,21 +4714,30 @@ function frame(now){
  waiting.visible=mode==='play'&&day===13&&(crossingStage==='done'||crossingStage==='promise')
  blueStandard.visible=waiting.visible
  if(!waiting.visible)escortGait(0,false,clock,0,false)
- if(dark)flash=cosmic>=0?max(1-smoothstep01(cosmic/1.3),1-abs(cosmic-13.62)*1.22,smoothstep01((cosmic-17.26)/.74)):mode==='vision'?smoothstep01(t/1.6):1-abs(t-(t<142?142:160))
- veil.style.background=dark||clock-dawn<1.45?'#060319':shift>=0&&shift<7.9?'#d28750':''
+ if(dark)flash=cosmic>=0?max(1-smoothstep01(cosmic/1.3),1-abs(cosmic-13.62)*1.22,smoothstep01((cosmic-17.26)/.74)):1-abs(t-(t<142?142:160))
+ veil.style.background=mode==='vision'||dark||clock-dawn<1.45?'#060319':shift>=0&&shift<7.9?'#d28750':''
  if(!panel&&(html!==last||!ui.innerHTML&&html)){ui.innerHTML=html;last=html}else if(panel)last=''
  ui.style.visibility=hidden?'hidden':'';ui.className=panel==='photo'?'shooting':'';veil.style.opacity=panel==='photo'?'0':String(flash)
  city.visible=!day;war.visible=day>0;space.visible=day===-1;sky.visible=!space.visible;sky.position.copy(C.position)
- divine(cosmic);transition(shift);clouds(mode==='tour'||mode==='intro'?t:-1)
- rising.visible=dark&&cosmic<1.9&&(mode==='vision'||t<145)
+ plumeFlight.update(mode==='vision'?(t<66?t-53:t<98?13+(t-66)/2:t-69):-1,dt)
+ divine(cosmic)
+ if(mode==='vision'&&day===-1){
+  const drift=plumeFlight.drift
+  C.position.x+=drift.x*5
+  C.position.y+=drift.y*3
+  C.lookAt(drift.x*11,.44+drift.y*7,-12)
+ }
+ transition(shift);clouds(mode==='tour'||mode==='intro'?t:-1)
+ rising.visible=dark&&cosmic<1.9&&t<145
  if(rising.visible){
-  const w=mode==='vision'?cosmic:t-142
+  const w=t-142
   rising.position.set(0,-4+2.7*(w+1.4),-3+w*1.5)
   rising.material.opacity=min(1,1.9-w)
  }
  breachScene.field.visible=day===13&&mode==='play'&&witnessing
  armies.visible=[1,10,17].includes(day);mandala.visible=day===13&&!breachScene.field.visible;day1.visible=day===1;day10.visible=day===10;day17.visible=day===17;day18.visible=day===18
  fieldTime(t)
+ teachers.visible=mode==='vision'&&t<=8
  stageChariot()
  const touring=mode==='tour',gallop=touring&&t>=20&&t<25
  const featured=touring&&(t>=12&&t<29||t>=35&&t<49||t>=53&&t<58)
@@ -4928,6 +5015,7 @@ function frame(now){
  }
  const musicPos=mode==='tour'||mode==='intro'?C.position:pos
  score.frame({day,height:C.position.y,frozen:freeze,x:musicPos.x,z:musicPos.z,yaw:mode==='play'?yaw:C.rotation.y,mode,t,halt:paused||day===1&&panel==='talk'||!!panel&&!['Settings','Sound check','photo','menu','memory','talk'].includes(panel)})
+ if(mode==='vision'&&!paused)for(const [at,...note] of bowCues)if(old<at&&t>=at&&t-at<1)score.play(...note)
  if(!day){
   // Hold the last complete pose while the score continues on its own clock.
   if(!freeze)players.update(score.movement())

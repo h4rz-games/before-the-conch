@@ -418,6 +418,10 @@ export function soundtrack(stalls=[],teams=[]){
   if(paused||document.hidden||ctx.state!=='running')return
   if(testing){checkPhrase();return}
   const now=ctx.currentTime
+  if(mode==='vision'&&day===1){
+   if(last!=='vision'){silence();last='vision'}
+   return
+  }
   const bridge=mode==='conch'||mode==='tour'&&t>=78&&t<86
   const zone=bridge?'crossing':day===-1?'stars':day===10||day===18?'still':day===17?'storm':day?'war':z< -6?'court':x>15?'garden':'city'
   if(zone!==last){
@@ -432,7 +436,7 @@ export function soundtrack(stalls=[],teams=[]){
    thunder=now+10+2*sin(now)
   }
   if(day===18&&now>air){air=now+2.35;play('wind',.093,.87,.35*sin(now))}
-  if(bridge||zone==='still'||mode==='vision'&&(day===1||t>14.5)||day===-1&&t>155)return
+  if(bridge||zone==='still'||day===-1&&t>155)return
   if(now>=next-.088){
    if(next<now)next=now
    pulse(zone==='storm'?'war':zone,next-now)

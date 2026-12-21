@@ -190,3 +190,13 @@ button.gap{min-height:44px;font:14px Georgia;letter-spacing:.06em;margin:0;text-
 .rankGoal.escort{top:var(--top);padding:3px 6px;gap:5px}
 .mobile .rankGoal.escort{top:calc(var(--top) + 54px)}
 @media(orientation:landscape) and (min-width:550px){.mobile .rankGoal.escort{top:var(--top);left:auto;right:var(--right);transform:none}}
+
+.bowLine{position:fixed;bottom:0;width:100%;left:0;padding:5vh 6vw max(6vh,env(safe-area-inset-bottom));box-sizing:border-box;text-align:center;color:#fff8e8;font:italic clamp(18px,3.2vh,32px)/1.35 Georgia;background:linear-gradient(transparent,#0b0714d9);text-shadow:0 1px 5px black;animation:bowEnter .6s ease-out}
+.bowLine small{display:block;color:#ffdb91;letter-spacing:.2em;text-transform:uppercase;font:normal .62em Georgia;margin-bottom:.6em}
+.bowTools{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;gap:6px}
+.bowTools button{width:auto;min-height:44px;padding:0 16px;background:#120e19a6;color:white;pointer-events:auto}
+@keyframes bowEnter{from{opacity:0}}
+.ranksView{position:fixed;bottom:max(5vh,env(safe-area-inset-bottom));left:0;width:100%;text-align:center;color:white;font:italic 20px Georgia;text-shadow:0 2px 5px black}
+.ranksView span{display:inline-block;margin-bottom:9px;background:#170d0880;padding:5px 12px}
+.ranksView div{display:flex;justify-content:center;gap:6px}
+.ranksView button{width:auto;min-height:46px;padding:0 14px;pointer-events:auto}

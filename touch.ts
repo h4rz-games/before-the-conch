@@ -123,7 +123,7 @@ export function controls(canvas,press,look,draw,release,startAudio){
   laneKeys.hidden=leaveLane.hidden=!trial
   pace.hidden=!!trial?.ended
   pace.textContent=trial?.fast?'Walk':'Trot'
-  top.hidden=mode==='tour'
+  top.hidden=mode==='tour'||mode==='vision'
   menu.hidden=flying;menu.textContent=play?aligning?'Leave':'Menu':'Skip'
   view.hidden=!play||flying||shoot||aligning||high
   timeline.hidden=!play||flying||!day
