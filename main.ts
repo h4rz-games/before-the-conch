@@ -1064,6 +1064,15 @@ grow(farBank,14)
 // The planted shoulders of the near fall meet the east end of the promenade.
 walls.push([40.8,52.6,6.7,5.15],[31.47,53.6,3.05,1.83])
 walls.push(...yardWalls)
+// Match the gold and teal of the fish sign at the actual shooting position.
+root=waySigns
+c(-29,.012,17,.93,.017,.93,gold)
+c(-29,.023,17,.865,.013,.865,blue)
+for(let i=0;i<12;i++){
+ const a=i*pi/6
+ o(-29+.45*sin(a),.032,17+.45*cos(a),.095,.008,.326,i%2?ivory:gold,a)
+}
+c(-29,.04,17,.167,.014,.167,red)
 root=city
 const swivel=group(target,2,0,0)
 swivel.rotation.y=-pi/2
@@ -1138,7 +1147,7 @@ const displays=[[-22,0,1.02,1.03],[-33,16,1.07,.38],[-13.5,-17.5,.75,.75],[14.54
 walls.push(...displays)
 const sight=V(13.5,3.15,-25.4),beacon=V(13.98,3.82,-28.496).sub(sight).normalize()
 const signalView=new T.PerspectiveCamera(),signalEye=V(),signalAim=V()
-let signalAt=-10,lessonViewAt=-10
+let signalAt=-10,lessonViewAt=-10,bowOfferAt=-10
 const watchRelay=ramparts(city,group,g=>root=g,put,person,pole)
 walls.push([-52,0,2.85,57],[0,-56,54,2.85],[50,-37,2.3,19],[50,36,2.3,14])
 for(const [x,z] of [[50,25],[50,48],[50,-24],[-34,54],[-12,54],[12,54],[30,54]]){
@@ -2310,6 +2319,17 @@ function archeryLesson(){
 function showShot(){
  close();setTrack(null);lessonViewAt=clock
 }
+function watchArjuna(){
+ found.add('Arjuna')
+ until=0;poolTurn=null
+ bowOfferAt=lessonViewAt=clock
+ save()
+}
+function toggleBow(){
+ bowOfferAt=lessonViewAt=-10
+ aim=!aim;charge=0;shot=9;hit=false;until=0;yaw=0;pitch=.13
+ if(aim){pos.set(-29,0,17);resetFish()}
+}
 function startFish(){
  onward(3);pos.set(-29,0,17);nearby();action?.();save()
 }
@@ -2563,6 +2583,7 @@ function go(n=0,x=0,z=n===13?50:n?7:47,passage=null,previous=0,stage:CrossingSta
  escort=null
  releaseLook();stopReading()
  turns=[]
+ bowOfferAt=lessonViewAt=-10
  closingLine=false;transfer=null;parkMare();leavingPool=false;resetMotion();followGap=false;crossingStage=stage
  if(n===13){
   repelled=false;flankUntil=0
@@ -3026,6 +3047,7 @@ function nearby(){
  if(moments[day]&&dist(0,0)<8)offer('Reflect',reflect)
  return}
  for(let [n,x,z] of landmarks)if(dist(x,z)<9&&!visited.has(n)){visited.add(n);save()}
+ if(bowOfferAt>=0&&(riding||dist(-25,16)>3.65))bowOfferAt=-10
  if(riding)return
  if(journey.river!==undefined){
   if(!journey.ferry&&dist(42.55,7.44)<1.65){
@@ -3118,6 +3140,7 @@ function nearby(){
    })
    continue
   }
+  if(free&&n==='Arjuna'){offer(n,watchArjuna);continue}
   offer(n,()=>{if(speaker)speaker.greeted=clock;found.add(n);say(n+'  ·  '+line,6,speaker?prompt:'');save()})
  }
  if(dist(13.5,-28.65)<4.1&&pos.z< -24.6&&pos.z> -28.6&&abs(pos.x-13.5)<2.5){
@@ -3125,7 +3148,7 @@ function nearby(){
  }
  if(dist(-29,17)>=4)leavingPool=false
  
- if(aim||poolVisit&&dist(-29,17)<4.4||!leavingPool&&dist(-29,17)<min(4,closest===3.1?4:closest))offer(aim?'Leave archery':'Take the bow',()=>{aim=!aim;charge=0;shot=9;hit=false;until=0;yaw=0;pitch=aim?.9:.13;if(aim){pos.set(-29,0,17);resetFish()}})
+ if(aim||bowOfferAt>=0||poolVisit&&dist(-29,17)<4.4||!leavingPool&&dist(-29,17)<min(4,closest===3.1?4:closest))offer(aim?'Leave archery':'Take the bow',toggleBow)
  if(dist(0,-30)<(closest===3.1?(pos.z< -30?3.1:5):closest))offer('Sound the conch',()=>{found.add('Panchajanya');save();sequence('conch')})
  if(!solved&&dist(8.65,-12.2)<2.6){
   if(!aligning)offer('Stand on the lotus seal',()=>{pos.copy(alignPoint);pos.y=1.5;vy=0;riding=false;aligning=true;pitch=.14;yaw=0;until=0})
@@ -3408,7 +3431,7 @@ function poolLesson(){
  return (dt:number)=>{
   const near=dist(-25,16)<10
   const eligible=mode==='play'&&!day&&!aim&&!aligning&&!west.inside&&near
-  const requested=lessonViewAt>=0
+  const requested=lessonViewAt>=0&&(!free||clock-lessonViewAt<5.65)
   if(!eligible||panel==='talk'||watching&&!requested){
    if(age>=0){pose(0,0,0);shaft.visible=false;age=-1;teacher.rotation.y=home}
    watching=false
@@ -3416,7 +3439,7 @@ function poolLesson(){
   }
   if(panel||!dt)return
   if(age<0||requested&&!watching){
-   if(!requested&&(journey.demo||found.has('Golden fish')||tracked!==null||poolTurn||riding||transfer))return
+   if(!requested&&(bowOfferAt>=0||journey.demo||found.has('Golden fish')||tracked!==null||poolTurn||riding||transfer))return
    C.updateMatrixWorld()
    sight.copy(teacher.position);sight.y+=1.4;sight.project(C)
    if(lessonViewAt<0&&(abs(sight.x)>.92||abs(sight.y)>.8||sight.z>1))return
@@ -4333,8 +4356,8 @@ function frame(now){
   aim=false;shot=9;pitch=.13
   fishLesson()
  }
- if(panel||day||key('w')||key('s')||key('a')||key('d')||touch.state.stick||mode!=='play'||aim||transfer)signalAt=lessonViewAt=-10
- if(clock-lessonViewAt>5.65)lessonViewAt=-10
+ if(panel||day||key('w')||key('s')||key('a')||key('d')||touch.state.stick||mode!=='play'||aim||transfer||free&&vy!==0)signalAt=lessonViewAt=-10
+ if(clock-lessonViewAt>(free?7.18:5.65))lessonViewAt=-10
  if(trial){if(!panel)ridingFrame(dt)}else if(!panel||panel==='photo')walk(cameraDt)
  trackFrame()
  if(closingLine&&!panel&&!hidden&&clock>=until&&clock-dawn>1.8&&!aim){
@@ -4419,7 +4442,7 @@ function frame(now){
   else if(!witnessing)html+='<div class="rankGoal">The return crossing</div>'
  }
  if(day===1&&(t<7||!action))html+='<div class="rankGoal dilemma">'+(action?'Arjuna lowers his bow. Listen beside the chariot.':bearingTo(0,0).arrow+' The chariot · '+Math.round(dist(0,0))+' m')+'</div>'
- if(lessonViewAt>=0){
+ if(lessonViewAt>=0&&!free){
   const t=clock-lessonViewAt
   const cue=t<1.35?'Arjuna · Imagined practice':t<2.56?'Read the reflection':t<releaseAt?'Far pass · Right to left':t<strikeAt?'Release ahead of the fish':'Through the ring'
   html='<header style="width:max-content;max-width:94%;font-size:clamp(10px,1.35vw,13px)">'+cue+'</header>'
@@ -4712,6 +4735,15 @@ function frame(now){
  const age=staged?t-67.13:shot-volleyEnd
  wakeAtFish(staged?age:aim&&hit?age-1.08:-1,hit,from,to)
  const demoImpactAge=demonstrate(dt)??-1
+ if(free&&lessonViewAt>=0)hero.visible=false
+ if(bowOfferAt>=0&&clock-bowOfferAt>=5.65&&!panel&&!day&&clock-bowOfferAt<8){
+  // Turn toward the shooting mark and offer it with the unarmed hand.
+  const age=clock-bowOfferAt-5.65
+  const reach=smoothstep01(age/.53)*(1-smoothstep01((age-1.55)/.8))
+  const teacher=court.get('Arjuna').role
+  teacher.rotation.y=T.MathUtils.lerp(.51,Math.atan2(-4,1),reach)
+  teacher.userData.regard.z=1.27*reach
+ }
  const contact=demoImpactAge>=0?demoImpactAge:age
  const drop=demoImpactAge>=0||aim&&hit&&age>=0&&shot<9?min(1,contact/1.08):0
  swivel.position.y=-5.76*drop*drop
@@ -4767,7 +4799,25 @@ function frame(now){
  }else if(lessonViewAt>=0){
   const t=clock-lessonViewAt
   signalView.copy(C,false)
-  if(t<1.35){
+  if(free){
+   if(t>=5.65){
+    signalView.position.set(-27.76,3.02,22.46)
+    signalView.lookAt(-27.18,.89,16.58)
+    signalView.fov=C.aspect<.8?88:38
+   }else if(t<2.56){
+    signalView.position.set(-21.25-.29*t,2.1,14.68)
+    signalView.lookAt(-25.21,1.46,15.65)
+    signalView.fov=C.aspect<.8?65:46
+   }else{
+    const follow=smoothstep01((t-releaseAt)/volleyEnd)
+    signalView.position.set(-23.04,1.93,16.82)
+    signalView.position.lerp(V(-23.72,3.24,10.74),follow)
+    signalAim.set(-29+2*cos(target.rotation.y),6+swivel.position.y,9-2*sin(target.rotation.y))
+    signalView.lookAt(signalAim)
+    signalView.fov=(C.aspect<.8?64:42)-follow*10
+   }
+   signalView.updateProjectionMatrix()
+  }else if(t<1.35){
    signalView.position.set(-21.4-t*.38,2.15,14.1)
    signalView.lookAt(-25.24,1.38,15.53)
   }else{
