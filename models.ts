@@ -17,9 +17,10 @@ function report(){
 report()
 async function loadModel(url:string,progress:(e:ProgressEvent)=>void){
  const loader=new GLTFLoader()
- if(!import.meta.env.PROD||typeof DecompressionStream==='undefined')return loader.loadAsync(url,progress)
+ const revision=url==='./people.glb'?'?v=2':''
+ if(!import.meta.env.PROD||typeof DecompressionStream==='undefined')return loader.loadAsync(url+revision,progress)
  const file=new FileLoader().setResponseType('blob')
- const packed=await file.loadAsync(url+'.bin',progress) as Blob
+ const packed=await file.loadAsync(url+'.bin'+revision,progress) as Blob
  const stream=packed.stream().pipeThrough(new DecompressionStream('gzip'))
  const data=await new Response(stream).arrayBuffer()
  return loader.parseAsync(data,'./')

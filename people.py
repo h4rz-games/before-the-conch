@@ -415,7 +415,7 @@ def build(name,rank=None,resting=False,weapon=None):
     x,y,z=copysign(q.x,x),q.y,q.z
    elif y>1.55:
     if abs(x)<.028 and abs(y-(1.604 if not female else 1.606))<.0055*(1-(x/.032)**2) and z>.147:col=0x9e5643
-    shade=1-.25*exp(-((y-1.68)/.013)**2)-.28*exp(-((y-1.555)/.028)**2)
+    shade=1-.13*exp(-((y-1.68)/.013)**2)-.28*exp(-((y-1.555)/.028)**2)
     if y>1.726+min(0,z-.142)*.77:col=locks
    if y>1.55:
     jaw=max(0,1-abs(1.6-y)/.085)
@@ -424,7 +424,11 @@ def build(name,rank=None,resting=False,weapon=None):
      z+=bridge*exp(-((y-1.649)/.022)**2-(x/.015)**2)
      z+=brow*exp(-((y-1.701)/.011)**2-((abs(x)-.032)/.024)**2)
      z+=cheek*exp(-((y-1.651)/.024)**2-((abs(x)-.043)/.021)**2)
-     if abs(x)<.028 and abs(y-1.605)<.011:y+=.0028*(x/.027)**2 if name in ('queen','youth','sari') else -.001
+     if abs(x)<.045 and z>.12:
+      # Close the resting lips gently and lift their corners without a sharp crease.
+      u=abs(x)/.028
+      falloff=exp(-((y-1.604)/.016)**2)*blend(1,0,(u-1)/.55)
+      y+=falloff*(.0038*u*u-.19*(y-1.604))
     if z>.136 and female and y<1.625:z-=.004*jaw
    if y<.859 and abs(x)>.19:
     z=.096+(z-.096)*1.21
@@ -447,8 +451,8 @@ def build(name,rank=None,resting=False,weapon=None):
      density=max(jaw*chin,sideburn*.93)
     if name in ('prince','elder','vendor') or rank in (0,1):
      u=abs(x)/.036
-     moustache=exp(-((y-1.616+.01*u*u)/.0046)**2)*blend(0,1,(1-u)*5)*blend(0,1,(z-.125)/.018)
-     density=max(density,moustache)
+     moustache=exp(-((y-1.616+.003*u*u)/.0046)**2)*blend(0,1,(1-u)*5)*blend(0,1,(z-.125)/.018)
+     density=max(density,.78*moustache)
     if density:
      tint=color(0xbba996 if elder else 0x281a18,.82+.18*sin(847*x+530*y))
      cols[-1]=tuple(blend(a,b,density) for a,b in zip(cols[-1],tint))
@@ -461,18 +465,18 @@ def build(name,rank=None,resting=False,weapon=None):
   if h>(1.294 if vendor or female else 1.374) and min(p[2] for p in coords)<1.509:continue
   faces.append(tuple(ids[i] for i in f))
  for side in [-1,1]:
-  x=(.0324 if female else .0307)*side;y=1.682 if female else 1.6866;z=.126 if female else .132
+  x=(.032 if female else .0315)*side;y=1.681 if female else 1.684;z=.1306 if female else .1352
   # Almond-shaped aperture, warm sclera and an iris partly overlapped by the upper lid.
-  oval(x,y,z,.015,.0084,.0152,0xd2b99f,20,14)
-  oval(x,y+.0008,z+.0141,.0064,.0057,.0019,0x502c1e,18)
-  oval(x,y+.0006,z+.0156,.0043,.0045,.001,0x1e1212)
+  oval(x,y,z,.0146,.0072,.0152,0xdccab4,20,14)
+  oval(x,y+.0008,z+.0141,.0057,.0054,.0019,0x583826,18)
+  oval(x,y+.0006,z+.0156,.0034,.0037,.001,0x1e1212)
   oval(x-.002,y+.0025,z+.0167,.0011,.00096,.0005,0xe8cbae,6,4)
   for i in range(14):
    t=i/13;u=2*t-1;arc=sin(pi*t)
    px=x+side*.015*u;pz=z+.0154-.009*u*u
-   oval(px,y+.0056*arc+.001*u,pz,.0021,.0017,.0016,0x3f231e,7,4,side*(.62-1.1*t))
+   oval(px,y+.0051*arc+.0006*u,pz,.0021,.00115,.00135,0x4c2b21,7,4,side*(.62-1.1*t))
    oval(px,y-.0052*arc+.001*u,pz-.0009,.002,.00145,.0017,skin,7,4)
-   oval(side*(.012+t*.043),y+.014+.0049*arc+(.003*t if armor else -.001*t),z+(.029 if female else .024)+brow-.016*t*t,.0041,.0031-.0017*t,.0027,0x655046 if elder else 0x412925,8,5,side*(.3-t*.75))
+   oval(side*(.012+t*.043),y+.014+.0036*arc+.0006*t,z+(.029 if female else .024)+brow-.016*t*t,.0041,.0024-.0012*t,.0023,0x655046 if elder else 0x412925,8,5,side*(.3-t*.75))
   oval(side*.083,1.632,.054,.006,.021,.006,gold)
   oval(side*.083,1.611,.054,.011,.013,.009,trim)
   wrist=len(verts)
