@@ -100,7 +100,7 @@ export function bowFlight(camera:T.PerspectiveCamera){
 
 // The space between the armies is explored from the chariot side.
 // Tap a direction to glide there, or move freely with the keys.
-export function seekTeachers(camera:T.PerspectiveCamera){
+export function seekTeachers(camera:T.PerspectiveCamera,recognize:(side:number)=>void){
  let x=2,z=0,target=0,seen=0
  function reset(){x=2;z=0;target=0;seen=0}
  function head(side:number){target=side}
@@ -120,7 +120,11 @@ export function seekTeachers(camera:T.PerspectiveCamera){
   camera.lookAt(9*u,1.39,Math.abs(z)>3?z+(Math.sign(z)*5-z)*ease(Math.abs(z),3,5):z)
   if(t<8)return ''
   const side=Math.sign(z)
-  if(near)seen|=side<0?1:2
+  const mark=side<0?1:2
+  if(near&&!(seen&mark)){
+   seen|=mark
+   recognize(side)
+  }
   const name=near?(side<0?'Bhishma · Grandfather':'Drona · Teacher'):'Drag to explore'
   const marker=(sign,name)=>'<button data-a="seek'+sign+'">'+name+'</button>'
   return '<div class="ranksView"><span>'+name+'</span><div>'+

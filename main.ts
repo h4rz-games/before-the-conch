@@ -1414,7 +1414,12 @@ for(let i=0;i<7;i++){
  if(a===.17&&!animal)pole(x,0,z,4,gold)
  }}
 await progress(3)
-const plumeFlight=bowFlight(C),searchRanks=seekTeachers(C)
+const plumeFlight=bowFlight(C),searchRanks=seekTeachers(C,side=>{
+ // The two fragments return as one phrase when Arjuna raises Gandiva.
+ const left=side<0
+ score.play(left?'vina':'flute',.27,left?.75:1.125,side*.32,true)
+ score.play('vina',.21,left?1:1.5,side*.16,true,.84)
+})
 const divine=vision(space,C,krishna),transition=crossing(C,city)
 dressKrishna(krishna,court.get('Krishna').role)
 const traveller=actor(hero,0,0,0,'prince',0x06645f,0xb52327,1.055)
@@ -2853,6 +2858,7 @@ ui.oninput=e=>{let v=+e.target.value;switch(e.target.dataset.k){case'follow':fol
 function close(){stopReading();score.stopTest();if(beforePhoto){yaw=beforePhoto.yaw;pitch=beforePhoto.pitch;cityHour=beforePhoto.cityHour;beforePhoto=null}last="";if(panel==='photo'){cameraTools.dispose();freeze=bars=false;C.fov=C.aspect<.8?72:58;C.updateProjectionMatrix()}panel='';hidden=false;ui.innerHTML=''}
 ui.onclick=e=>{
  let a=e.target.closest('[data-a]')?.dataset.a;if(!a)return
+ if(a==='Arjuna’s Vision'||mode==='vision'&&!paused)startAudio()
  if(a==='Arjuna’s Vision'){replayVision=true;sequence('vision');return}
  if(a==='recede'){if(!paused){flightDirection=-1}return}
  if(a==='seek-1'||a==='seek1'){if(!paused)searchRanks.head(a==='seek1'?1:-1);return}
@@ -3384,6 +3390,7 @@ R.domElement.addEventListener('pointermove',e=>{
 })
 function press(k){
  if(mode==='vision'){
+  if(!paused)startAudio()
   if(!paused&&elapsed>=68&&elapsed<=95&&k==='e'){if(elapsed===95)elapsed=96;else flightDirection=flightDirection?0:1;return}
   if(!paused&&elapsed===8&&k==='e'&&searchRanks.ready()){elapsed=33;score.play('silk',.3);return}
   if(k===' '){paused=!paused;prev=performance.now();score.haltScore(paused,false)}
@@ -3766,7 +3773,7 @@ function advanceShot(dt){
 }
 R.domElement.addEventListener('pointerdown',e=>{
  clickStart=e.pointerType==='mouse'&&e.button===0&&canSteer()&&!lookRequested?{x:e.clientX,y:e.clientY}:null
- if(mode==='tour'&&!paused&&e.button===0)startAudio()
+ if((mode==='tour'||mode==='vision')&&!paused&&e.button===0)startAudio()
 })
 R.domElement.onmousedown=e=>{if(e.button===0)beginDraw('mouse')}
 type DrawInput='mouse'|'space'|'touch'

@@ -420,6 +420,11 @@ export function soundtrack(stalls=[],teams=[]){
   const now=ctx.currentTime
   if(mode==='vision'&&day===1){
    if(last!=='vision'){silence();last='vision'}
+   // The ranks wait for the player. Use audio time while the shot is held.
+   if(t===8&&now>=air){
+    play('wind',.16,.73+.07*sin(now),.48*sin(now*.6))
+    air=now+2.7
+   }
    return
   }
   const bridge=mode==='conch'||mode==='tour'&&t>=78&&t<86
