@@ -4561,7 +4561,7 @@ function frame(now){
  const guide=action!==reportHome&&!onRoof&&!climb&&!onStair(pos.x,pos.z)&&!care&&!transfer&&!panel&&!day&&!aim&&!afloat&&!aligning&&!west.inside&&(clock>=until||gateWarning)&&
   (journey.river!==undefined&&action!==lightFerry||tracked!==null||!poolVisit&&!primary&&!free&&!journey.sunrise&&!found.has('Panchajanya'))
  const teach=tracked===null&&clear&&(showControls||!mobile())&&t<7
- const lesson=mobile()?'Move with the stick · Drag to look':'WASD to move · '+cameraHint
+ const lesson=mobile()?(guide&&journey.step===0?'Move with the stick · Tap the arrow to turn':'Move with the stick · Drag to look'):'WASD to move · '+cameraHint
  const showDispatch=tracked===null&&!panel&&!day&&!aim&&!aligning&&!afloat&&!west.inside&&!transfer
  const childCue=showDispatch&&dispatchState.stage==='waiting'&&dist(0,22)<13&&abs(pos.x)<5&&clock>=until
   ?riding?'Dismount near the rider':'A child calls for help · Bazaar':''
