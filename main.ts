@@ -374,7 +374,20 @@ for(let a of [-1,1]){
   seller.rotation.y=a*(pi/2+.054)
   seller.scale.setScalar(.996)
  }
- vendors.push({seller,a,i,heading:seller.rotation.y});street.push(seller)
+ // Fruit and spice sellers lower woven blinds behind the scalloped valance.
+ let blind
+ if(i===2||i===3){
+  root=blind=group(city,x-a*2.12,2.53+.09*sin(i*3),z)
+  put('loom',0,-.5,0,3.72,1,.034,col,pi/2)
+  for(const h of [.11,.16,.83,.88,.97])put('loom',-a*.022,-h,0,3.72,.019,.015,trimColor,pi/2)
+  for(let j=-3;j<=3;j++){
+   b(-a*.024,-.5,j*.5,.023,.19,.19,trimColor,0,0,pi/4)
+   b(-a*.04,-.5,j*.5,.021,.12,.12,col,0,0,pi/4)
+  }
+  blind.visible=false
+  root=city
+ }
+ vendors.push({seller,a,i,heading:seller.rotation.y,blind});street.push(seller)
  marketVoices.push(seller.position)
  // The player needs 28 cm beyond the 1.85 m half-counter, including at shared seams.
  const bounds=[x,z,2.3,2.13]
@@ -4678,7 +4691,13 @@ function frame(now){
  starLesson(dt)
  riverWalk(dt)
  leadMare(panel?0:dt)
- for(const {seller,a,i,heading} of vendors){
+ for(const {seller,a,i,heading,blind} of vendors){
+  if(blind){
+   // Lower the blind just as the nearest watch finishes marching into place.
+   const drop=dispatch.visible&&watch.visible?smoothstep01((dispatchState.age-blind.position.z*.059-1.61)/1.6):0
+   blind.visible=drop>0
+   blind.scale.y=(blind.position.y-1)*drop
+  }
   const inspect=smoothstep01(.45+.59*sin(clock*(.88+.04*i)+i*1.92+a*.8))
   const alert=alarmAt(seller.position.z)*(i===5&&a===-1?smoothstep01((dist(-9.5,12.46)-2.4)/2):1)
   seller.rotation.y=heading-a*2.47*alert
