@@ -4800,19 +4800,31 @@ function frame(now){
   const t=clock-lessonViewAt
   signalView.copy(C,false)
   if(free){
+   const still=matchMedia('(prefers-reduced-motion: reduce)').matches
    if(t>=5.65){
     signalView.position.set(-27.76,3.02,22.46)
     signalView.lookAt(-27.18,.89,16.58)
     signalView.fov=C.aspect<.8?88:38
-   }else if(t<2.56){
-    signalView.position.set(-21.25-.29*t,2.1,14.68)
+   }else if(t<1.76){
+    signalView.position.set(-21.25-.29*(still?1.5:t),2.1,14.68)
     signalView.lookAt(-25.21,1.46,15.65)
     signalView.fov=C.aspect<.8?65:46
+   }else if(t<3.04){
+    // Hold the view steady so the reflected pass reads from right to left.
+    signalView.position.set(-32.4,3.4,16.16)
+    signalView.lookAt(-27.25,2*pool.position.y-target.position.y,9)
+    signalView.fov=C.aspect<.8?47:31
+   }else if(still){
+    signalView.position.set(-31.2,1.93,14.8)
+    signalView.lookAt(-28.5,3.7,7.6)
+    signalView.fov=C.aspect<.8?68:61
    }else{
     const follow=smoothstep01((t-releaseAt)/volleyEnd)
-    signalView.position.set(-23.04,1.93,16.82)
-    signalView.position.lerp(V(-23.72,3.24,10.74),follow)
-    signalAim.set(-29+2*cos(target.rotation.y),6+swivel.position.y,9-2*sin(target.rotation.y))
+    signalView.position.set(-31.2,1.93,14.8)
+    signalView.position.lerp(V(-31.55,3.24,10.74),follow)
+    signalAim.copy(fishImage())
+    signalAim.y=target.position.y+swivel.position.y
+    signalAim.x+=.58*follow-.38
     signalView.lookAt(signalAim)
     signalView.fov=(C.aspect<.8?64:42)-follow*10
    }
