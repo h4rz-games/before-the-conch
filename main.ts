@@ -3194,7 +3194,9 @@ function besideMare(x,z){
 function changeSaddle(){
  if(transfer||vy!==0)return
  if(speakingPrompt==='arrival'&&pos.x>22.65)until=0
- const from=pos.clone(),startYaw=yaw
+ const from=pos.clone(),startYaw=yaw,mounting=!riding
+ const clearFooting=(x,z,y)=>!blocked(x,z)&&abs(ground(x,z)-y)<=.39&&
+  !streetBodies.some(n=>Math.hypot(x-n.position.x,z-n.position.z)<(n===messenger?1.6:.83))
  const arriving=riding&&!free&&journey.step===2&&dist(-25,16)<3.8
  if(riding){
   parkMare(pos.x,pos.z,horseYaw)
@@ -3203,8 +3205,7 @@ function changeSaddle(){
   for(const side of [1,-1])for(const along of [0,-.55,.55,-1,1]){
    const x=from.x+1.19*side*cos(horseYaw)+along*sin(horseYaw)
    const z=from.z-1.19*side*sin(horseYaw)+along*cos(horseYaw)
-   if(blocked(x,z)||abs(ground(x,z)-from.y)>.39)continue
-   if(streetBodies.some(n=>Math.hypot(x-n.position.x,z-n.position.z)<(n===messenger?1.6:.83)))continue
+   if(!clearFooting(x,z,from.y))continue
    const rank=abs(along)*.4+(arriving?Math.hypot(x+25,z-16):side*sin(startYaw-horseYaw)<-.2?.1:0)
    if(rank<best){best=rank;pos.set(x,ground(x,z),z)}
   }
@@ -3213,18 +3214,29 @@ function changeSaddle(){
  }else{
   if(speakingPrompt==='mareReady'||speakingPrompt==='E  ·  Nakula')until=0
   track('horse_mount')
-  riding=true;horseYaw=yaw=stableHorse.rotation.y
+  horseYaw=yaw=stableHorse.rotation.y
   pos.copy(hitch)
   if(!free&&journey.step===1)journey.step=2
  }
  resetMotion();framing=null;pitch=.14
  mareHello=-10
  const yard=free&&!first&&hitch.distanceTo(homeHitch)<.1
- const approach=yard&&riding&&abs(from.z-hitch.z)>1.56
+ // Keep the collision-tested foot position in the mare's local frame.
+ const foot=mounting?from:pos,c=cos(horseYaw),s=sin(horseYaw)
+ const dx=foot.x-hitch.x,dz=foot.z-hitch.z
+ const across=dx*c-dz*s,along=dx*s+dz*c
+ const approach=yard&&mounting&&abs(along)>1.56
  // Nakula stands on the east side. Leave him room on a head-on approach.
- const clearance=approach&&from.z<hitch.z&&!journey.tended?.72:0
- const side=(riding?from:pos).x<hitch.x+clearance?-1:1
- transfer={from,startYaw,yard,side,approach,elapsed:0,arc:Math.atan2(sin(yaw-startYaw),cos(yaw-startYaw)),age:0}
+ const clearance=approach&&along<0&&!journey.tended?.72:0
+ let side=across<clearance?-1:1
+ if(mounting&&abs(across)<.75&&!yard){
+  // At the head or tail either flank is reachable. Prefer the clear one.
+  const clear=sign=>clearFooting(hitch.x+sign*1.06*c,hitch.z-sign*1.06*s,hitch.y)
+  if(!clear(side)&&clear(-side))side=-side
+ }
+ riding=mounting
+ transfer={from,startYaw,yard,side,approach,arriving,across,along,c,s,footY:foot.y,elapsed:0,
+  arc:Math.atan2(sin(yaw-startYaw),cos(yaw-startYaw)),age:0}
  action=null;prompt='';save()
 }
 function key(k){return +keys.has(k)}
@@ -4079,32 +4091,32 @@ function walk(dt){
   const approach=transfer.approach?.62:0
   transfer.elapsed+=dt
   const t=transfer.age=max(0,min(1,(transfer.elapsed-approach)/duration))
-  const weight=smoothstep01(t),rise=smoothstep01(riding?t*1.36:(1-t)*1.36)
+  const weight=transfer.arriving?smoothstep01((t-.49)/.51):smoothstep01(t)
   seat=smoothstep01(riding?(t-.29)*1.5:(.71-t)*1.5)
+  const {side,across,along,c,s,footY}=transfer
+  let lateral,axial
   if(approach&&t===0){
    // Approach the saddle from the flank, clear of the mare's neck.
-   const s=smoothstep01(transfer.elapsed/approach)
-   const edge=hitch.x+transfer.side*1.06
-   hero.position.z+=(transfer.from.z-hitch.z)*(1-smoothstep01((transfer.elapsed-.14)/(approach-.14)))
-   hero.position.x=T.MathUtils.lerp(transfer.from.x,edge,smoothstep01(transfer.elapsed/.29))
-   stride=.86*sin(pi*s);phase+=dt*11
-  }else if(transfer.yard){
+   const progress=smoothstep01(transfer.elapsed/approach)
+   axial=along*(1-smoothstep01((transfer.elapsed-.14)/(approach-.14)))
+   lateral=T.MathUtils.lerp(across,side*1.06,smoothstep01(transfer.elapsed/.29))
+   hero.position.y=T.MathUtils.lerp(footY,hitch.y,progress)
+   stride=.86*sin(pi*progress);phase+=dt*11
+  }else{
    // Reverse the same step, push and settle when returning to the ground.
-   const u=riding?t:1-t,side=transfer.side
+   const u=riding?t:1-t
    const step=smoothstep01(u/.32),lift=smoothstep01((u-.28)/.38)
    const settle=smoothstep01((u-.68)/.32)
-   const foot=riding?transfer.from:pos
-   const gap=approach?1.06:abs(foot.x-hitch.x)
-   hero.position.x=hitch.x+side*((1-step)*gap+step*(.64-.38*lift-.26*settle))
-   hero.position.z=hitch.z+(approach?0:(foot.z-hitch.z)*(1-step))
-   hero.position.y=hitch.y+.893*lift-.167*settle
+   const endOn=!approach&&riding&&abs(along)>1.56
+   const start=approach?side*1.06:endOn?T.MathUtils.lerp(across,side*1.06,smoothstep01(u/.15)):across
+   lateral=(1-step)*start+step*side*(.64-.38*lift-.26*settle)
+   axial=approach?0:along*(1-(endOn?smoothstep01((u-.12)/.22):step))
+   hero.position.y=T.MathUtils.lerp(approach?hitch.y:footY,hitch.y,step)+.893*lift-.167*settle
    flight.y=.74*sin(pi*smoothstep01((u-.09)/.37))
    stride=.87*sin(pi*step);phase+=dt*13
-  }else{
-   hero.position.lerp(transfer.from,1-weight)
-   hero.position.y+=.726*rise+.12*sin(pi*t)
-   flight.y=.68*sin(pi*t)
   }
+  hero.position.x=hitch.x+lateral*c+axial*s
+  hero.position.z=hitch.z-lateral*s+axial*c
   if(!transfer.manual)yaw=transfer.startYaw+transfer.arc*weight
   if(t===1){transfer=null;pace=0;score.play('silk',.18,1.08)}
  }else if(seated)hero.position.y+=.726+bob
@@ -4843,8 +4855,8 @@ function frame(now){
  inFormation.value=mandala.visible
  renderUnits(C,mandala.visible,day>0||reveal)
  stirrup.set(0,0);saddleHand.w=0
- let saddle=transfer?smoothstep01((riding?transfer.age-.29:.71-transfer.age)*1.5):riding||escortMounted()||afloat||gallop?1:0
- if(transfer?.yard){
+ let saddle=riding||escortMounted()||afloat||gallop?1:0
+ if(transfer){
   const u=riding?transfer.age:1-transfer.age,side=transfer.side
   if(u>0)stirrup.set(side,u)
   saddle=smoothstep01((u-.22)/.66)
