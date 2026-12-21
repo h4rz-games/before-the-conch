@@ -1460,7 +1460,11 @@ const trot=ridingHorse(messenger,dispatch,j=>{
  const {x,z}=messenger.position,d=dist(x,z)
  if(d<22)score.play('hoof',.5*(1-d/22),j%2?.82:1,(x-pos.x)/max(3,d))
 })
+// The saved choice determines who recognises the courier. Only the
+// current visit needs a timer, so a return never replays the dialogue.
+let familyVisit:{elapsed:number,turn:number}|null=null
 function restoreDispatch(data=null){
+ familyVisit=null
  const stage=['ridingOn','waiting','help','warn','helped','warned','delivered'].includes(data?.stage)?data.stage:'riding'
  const bounded=(v,lo,hi)=>Number.isFinite(v)?max(lo,min(hi,v)):hi
  const z=stage==='riding'?bounded(data?.z,22,52):stage==='help'||stage==='ridingOn'?bounded(data.z,-2,22):stage==='helped'||stage==='delivered'?-2:22
@@ -1562,10 +1566,12 @@ function streetEvent(dt:number){
  const settle=warned?smoothstep01((age-4.26)/1.25):stage==='helped'||stage==='delivered'?1:smoothstep01((age-2.2)/1.4) * u
  child.userData.gesture=1.25+.39*sin(clock*5)*(1-u)-.93*settle
  child.userData.regard.y=-.38*settle
+ child.userData.regard.z=0
  parentNpc.userData.gesture=u+.54+.29*sin(clock*3)*(1-u)-.87*settle
  parentNpc.userData.regard.y=.53*u
  if((warned||helped)&&!state.thanked&&u===1&&dt&&!panel&&!hidden&&!action&&clock>=until&&dist(-1,21)<5.7){
   state.thanked=true
+  familyVisit={elapsed:4,turn:0}
   say(helped?'“You stopped for her. Thank you.”':'“Thank you. The rider found my daughter.”',3.6,'family')
   save()
  }
@@ -1579,6 +1585,28 @@ function streetEvent(dt:number){
  parentNpc.userData.regard.x=thanks*.62
  parentNpc.userData.regard.y-=thanks*.48
  parentNpc.userData.gesture+=thanks*.72
+ const familyDistance=dist(-2.1,20.4)
+ if(familyDistance>10&&thanks===0)familyVisit=null
+ if(state.thanked&&(stage==='helped'||warned)&&settle===1){
+  const greeter=helped?girl:mother
+  if(!familyVisit&&familyDistance<7.5&&dt&&!panel&&!onRoof&&!climb)familyVisit={elapsed:0,turn:0}
+  if(familyVisit&&familyVisit.elapsed<3.5){
+   familyVisit.elapsed+=dt
+   const t=familyVisit.elapsed
+   const turn=smoothstep01(t/.58)*(1-smoothstep01((t-2.45)/1.05))
+   const angle=Math.atan2(pos.x-greeter.position.x,pos.z-greeter.position.z)-greeter.rotation.y
+   const delta=(t<2.45?angle:0)-familyVisit.turn
+   familyVisit.turn+=Math.atan2(sin(delta),cos(delta))*(1-Math.exp(-7*dt))
+   greeter.rotation.y+=familyVisit.turn
+   if(helped){
+    child.userData.regard.z=turn*(2.52+.42*sin(t*8))
+    child.userData.regard.y+=turn*.19
+   }else{
+    parentNpc.userData.gesture+=turn*.88
+    parentNpc.userData.regard.y+=turn*(.57*sin(pi*smoothstep01((t-.54)/1.35))-.51)
+   }
+  }
+ }
  watch.visible=post
  watch.scale.y=post?.03+.97*smoothstep01(age/1.1):1
  for(const guard of sentries){
