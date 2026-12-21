@@ -70,6 +70,7 @@ export function atlas(landmarks,visited,free,pos,yaw,day,task,rider?:DispatchPin
 }
 
 const stories={
+ 'Lanterns on the Yamuna':'I rowed from the royal steps to the three lotus lamps. Their flames marked a path back across the water. An imagined river tradition.',
  'The blue standard':'In an imagined practice, I slowed down for the rider who hesitated. We reached the blue flag together. Abhimanyu did not return from the formation.',
  'The straw targets':'I let the mare keep her rhythm and waited for the straw circles to pass my bow. An imagined exercise at the Royal Stables.',
  'The rooftop sundial':'Beside the watch gong, a ladder leads to the silk roofs. From the dial, frame the gold spire of Maya Sabha.',
@@ -83,6 +84,7 @@ const stories={
  'Heart of the formation':'You reached the center of an invented drill. In the epic, Jayadratha sealed the path behind Abhimanyu and held back his allies.',
 }
 const drawings={
+ 'Lanterns on the Yamuna':'<path fill="#ff9492" d="M0 14Q-19 13-24-4Q-10-4 0 7Q10-4 24-4Q19 13 0 14"/><path fill="#ffd66e" d="M0 5Q-12-3 2-23Q12-4 0 5"/><path stroke="#147675" d="M-20 18H20M-10 22H10"/>',
  'The blue standard':'<path d="M-13 24V-21H17V4H-13" fill="#11769b" stroke="#ffe3a1" stroke-width="3"/><circle cx="2" cy="-9" r="7" fill="none" stroke="#ffd270" stroke-width="2"/><path d="M2-16V-2M-5-9H9" stroke="#ffdf91" stroke-width="2"/>',
  'The straw targets':'<circle r="22" fill="#dda048" stroke="#ffde99" stroke-width="4" stroke-dasharray="2 2"/><circle r="17" fill="#08625e"/><circle r="13" fill="#ffe4a8"/><circle r="9" fill="#ac3318"/><path d="M0 0L23-23M15-15V-22L21-28M15-15H22L28-21" stroke="#ffdf91" stroke-width="3" fill="none"/>',
  'The palace bearing':'<path d="M-20 17H20V13H15Q15 0 0-12Q-15 0-15 13H-20Z" fill="#f7ae44"/><path d="M0-12V-25L10-21L0-18" stroke="#ffd077" fill="#c03623"/><circle r="16" stroke="#fff3bd" stroke-width="2" fill="none"/><path d="M-23 0H-12M12 0H23M0 12V23" stroke="#fff3bd"/>',

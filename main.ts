@@ -872,6 +872,26 @@ for(let i=0;i<84;i++){
  offerings.push([x,-.388,z,1.12,true])
 }
 root=city
+// An optional boat excursion. Pass within oar's reach in any order.
+const lampStory='Lanterns on the Yamuna'
+const riverLamps=[[68,4],[80,-7],[71,-22]].map(([x,z])=>{
+ const float=group(city,x,-.54,z),flame=group(float,0,.81,0)
+ root=float
+ c(0,.06,0,.82,.15,.82,blue)
+ c(0,.16,0,.74,.068,.74,gold)
+ for(let i=0;i<12;i++){
+  const a=i*pi/6
+  o(.51*sin(a),.3,.51*cos(a),.19,.12,.47,i%2?0xfe8394:0xffe6ca,a,0,-.43)
+ }
+ c(0,.44,0,.18,.54,.18,gold)
+ c(0,.72,0,.42,.16,.42,0x993819)
+ c(0,.81,0,.43,.045,.43,gold)
+ root=flame
+ o(0,.25,0,.18,.38,.18,0xffffaa)
+ o(.04,.53,0,.08,.22,.08,0xffffaa,0,.21)
+ root=city
+ return {float,flame,x,z,burning:false}
+})
 const spray=cascades(city),clouds=morningMist(C)
 const farBank=group(city)
 root=farBank
@@ -937,7 +957,46 @@ function dock(){
  }
  boats[0].position.set(55.1,-.56,4);boats[0].rotation.y=heading
 }
-function riverTime(t){
+function rowLanterns(){
+ let nearest=Infinity,arrow=''
+ for(const [i,lamp] of riverLamps.entries()){
+  if(lamp.burning)continue
+  const {x,z}=lamp,d=dist(x,z)
+  if(d<3.8){
+   lamp.burning=true
+   score.play('chime',.33,[1,1.25,1.5][i])
+  }else if(d<nearest){
+   nearest=d;arrow=bearingTo(x,z).arrow
+  }
+ }
+ if(nearest<Infinity)return arrow+' Light a lotus · '+Math.round(nearest)+' m'
+ if(!found.has(lampStory)){
+  found.add(lampStory);save()
+  say('Three lights lead the last boat home.',3)
+  track('river_lanterns_lit')
+ }
+ return bearingTo(55,4).arrow+' Royal Ghats · '+Math.round(dist(55,4))+' m'
+}
+function riverTime(t,dt){
+ for(const [i,lamp] of riverLamps.entries()){
+  lamp.float.visible=mode==='play'&&(afloat||found.has(lampStory))
+  if(!afloat)lamp.burning=found.has(lampStory)
+  // Let each tethered float drift around the bow and settle back in its wake.
+  const p=lamp.float.position
+  if(afloat&&mode==='play'){
+   const sx=cos(heading),sz=-sin(heading)
+   const across=(p.x-pos.x)*sx+(p.z-pos.z)*sz
+   const along=(lamp.x-pos.x)*sz-(lamp.z-pos.z)*sx
+   const offset=(across<0?-1:1)*2.85*(1-smoothstep01((abs(along)-3)/4))*
+    (1-smoothstep01((abs((lamp.x-pos.x)*sx+(lamp.z-pos.z)*sz)-.1)/3))
+   p.x=T.MathUtils.damp(p.x,lamp.x+offset*sx,12,dt)
+   p.z=T.MathUtils.damp(p.z,lamp.z+offset*sz,12,dt)
+  }else{p.x=lamp.x;p.z=lamp.z}
+  lamp.flame.visible=lamp.burning
+  lamp.flame.scale.y=1+.1*sin(11*t+i)
+  lamp.float.position.y=-.54+.065*sin(2*t+i)
+  lamp.float.rotation.z=.055*sin(1.4*t+i)
+ }
  spray(t)
  lights.position.set(.068*cos(t),-.54+.022*sin(t*1.7),.14*sin(t))
  boats.forEach((g,i)=>{
@@ -2888,8 +2947,8 @@ function nearby(){
   return
  }
  if(afloat){offer('Return to the steps  ·  W/S row  ·  A/D steer',()=>go(0,50.7,4));return}
- if(!day&&dist(51,4)<2.4&&!riding)offer('Row on the Yamuna',()=>{
-  if(speakingPrompt==='arrival')until=0
+ if(!day&&dist(51,4)<3.4&&!riding&&!(flower===1&&pos.z>6&&dist(50.4,7.26)<2.8))offer('Row on the Yamuna',()=>{
+  if(!found.has(lampStory))say(mobile()?'Row close to the three pink lotuses.':'Row close to the three pink lotuses · W/S row · A/D steer',3)
   track('boat_board')
   afloat=true;vy=0;first=false;yaw=heading;pitch=.244;pos.copy(boats[0].position);save()
  })
@@ -4226,6 +4285,7 @@ function frame(now){
   until=clock+9
  }
  let caption=west.inside?'Hall of Mirrors':stargazing?'Celestial observatory':day?days[day]:landmarks.slice().sort((a,b)=>dist(a[1],a[2])-dist(b[1],b[2]))[0][0]
+ if(afloat&&!panel)caption=rowLanterns()
  if(action===reportHome)caption='Welcome home · Imagined'
  if(!day&&(journey.river!==undefined||speakingPrompt==='river'&&clock<until))caption=mobile()?'Imagined walk':'An imagined walk · Krishna'
  if(day===13&&witnessing){
@@ -4246,6 +4306,7 @@ function frame(now){
  }
  if(action===receiveFlowers&&abs(marketAngle(flowers.seller.position))>.71)caption=marketAngle(flowers.seller.position)>0?'←  Flowers':'Flowers  →'
  if(!day&&flower===1&&!afloat&&!action&&dist(46,6)<6)caption='Garland  ·  South of the boat'
+ if(!day&&!afloat&&!action&&!riding&&pos.x>46&&abs(pos.z-4)<9)caption=bearingTo(51,4).arrow+' Rowboat · '+Math.round(dist(51,4))+' m'
  if(!day&&onStair(pos.x,pos.z))caption=pos.x<16?'East stair':'Roofs · Watch gong'
  if(onRoof){
   const jumping=pos.y>=deck-.01&&((pos.z>=nearLip&&pos.z<nearLip+3.4&&cos(yaw)>.4)||(pos.z<=farLip&&pos.z>farLip-2.2&&cos(yaw)<-.4))
@@ -4362,7 +4423,7 @@ function frame(now){
  const atGate=!day&&!riding&&abs(pos.z-42)<9&&abs(pos.x)<22&&framing?.travel<.34
  const closeToWall=atGate||(!day&&!riding&&framing?.marketClose)||(!day&&!riding&&dist(-23,30)<11&&framing?.travel<.37)||(!day&&pos.x< -4&&pos.z< -8&&Math.hypot(C.position.x-pos.x,C.position.z-pos.z,C.position.y-pos.y-1.65)<.77)||!day&&pos.x>3&&pos.x<23&&abs(pos.z-32.6)<4&&!riding&&framing?.travel<.39
  hero.visible=featured||trial?.wide||!trial&&!closeToWall&&mode==='play'&&panel!=='memory'&&(!first||!!climb)&&!aligning&&!aim&&day!==19&&!high;mount.visible=gallop||!!escortMounted()||(riding||!!transfer)&&mode==='play';stableHorse.visible=!mount.visible
- gardenTime(clock);if(!day){riverTime(clock);courtTime(clock);relics(C,clock,found.has('Celestial observatory'))}
+ gardenTime(clock);if(!day){riverTime(clock,delta);courtTime(clock);relics(C,clock,found.has('Celestial observatory'))}
  for(const speaker of court.values()){
   const {role,home,original,greeted}=speaker
   const look=role.userData.regard

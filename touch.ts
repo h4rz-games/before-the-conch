@@ -103,6 +103,8 @@ export function controls(canvas,press,look,draw,release,startAudio){
   const enabled=mobile(),key=[!!trial,enabled,mode,panel,hidden,day,aim,aligning,afloat,riding,changing,high].join('/')
   if(last!==key){
    clear();last=key;displayed=''
+   stick.lastElementChild.textContent=afloat?'Row':'Run'
+   stick.setAttribute('aria-label',afloat?'Row forward or back. Move sideways to steer.':'Move. Push to the edge to run.')
    layer.classList.toggle('overhead',high&&mode==='play'&&!panel)
    document.body.classList.toggle('mobile',enabled)
    document.body.classList.toggle('photo',panel==='photo')

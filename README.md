@@ -20,6 +20,8 @@ Choose **Leave** or Esc to step away from a conversation. **Save & quit** return
 
 At the center of the practice rings, choose a way out or leave and review the route nearby. After the crossing, **Stay here** lets you meet a waiting rider. Press R or tap the escort action and follow the blue standard. Wait when your companion falls behind. Krishna remembers whether you brought the rider back. Press G or tap **Aerial view** to survey the formation. E or **Return to Krishna** brings your promise back to the chariot.
 
+At the Royal Ghats, board the open boat and row close to the three pink lotus lamps in any order. Lighting all three in one outing adds **Lanterns on the Yamuna** to the journal. This river activity is an original invention.
+
 In either city mode, select **Lotus Gardens** on the map. Step onto the bridge and choose **Walk with Krishna**. Walk east beside him to light the ferry lamp at the top of the steps. Watch for a flame on the boat. Turn back or choose **Leave walk** to go your own way. This scene and its dialogue are imagined for the game.
 
 In either city mode, follow the red pennant through the Great Gate. At the bazaar, **E** helps a lost girl find her mother. **R** lets you carry the warning instead. Walk north to the palace steps and press **E** to alert the watch. Touch players can tap the same choices. You can also walk away and leave the delivery to the rider. This encounter saves alongside the main journey.
@@ -49,7 +51,7 @@ Menu opens the journal, settings, and photo mode. While flying, hold Rise or Low
 
 ## Build and deploy
 
-Run `npm run build` then `npm run preview`. Serve the contents of dist together on a static HTTPS host, keeping the assets directory, credits and both model formats alongside index.html. A relative base supports subfolders. The game runs without external services. On games.h4rz.dev only, Google Analytics records page views, starts, resumes, horse mounts, boat boarding, fish shot outcomes and tour completion. Save data stays in the browser. Avoid opening index.html through file URLs.
+Run `npm run build` then `npm run preview`. Serve the contents of dist together on a static HTTPS host, keeping the assets directory, credits and both model formats alongside index.html. A relative base supports subfolders. The game runs without external services. On games.h4rz.dev only, Google Analytics records page views, starts, resumes, horse mounts, boat boarding, fish shot outcomes, lantern runs and tour completion. Save data stays in the browser. Avoid opening index.html through file URLs.
 
 During production builds, Vite generates lossless gzip copies of the five models as `*.glb.bin`. Serve these as binary files without adding a gzip Content-Encoding header. Browsers with native gzip streams unpack those copies locally. Development and older browsers request the original `.glb` files. Each browser downloads one set.
 
