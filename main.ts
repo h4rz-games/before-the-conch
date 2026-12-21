@@ -1861,7 +1861,7 @@ function readJourney(){
 function save(){
  if(mode!=='play')return
  const footing=climb?.from??pos
- sessionSave={breachMemory:witnessing&&panel==='talk'&&replies[0]===standByRider,breachTime:day===13&&witnessing?breachScene.state.time:undefined,escort:day===13&&crossingStage==='done'?escort?.state:undefined,roof:onRoof,day,tracked,poolVisit,dispatch:{...dispatchState},journey:{...journey},mounted:riding,mare:day?undefined:riding?[pos.x,pos.z,horseYaw]:[hitch.x,hitch.z,stableHorse.rotation.y],finished:day===13&&!!crossingStage&&!escort?.state.fromBreach,crossingStage:day===13?crossingStage:undefined,cleared:day===13?cleared:undefined,x:west.inside?-8:afloat?50.7:footing.x,z:west.inside?-17.5:afloat?4:footing.z,passage:west.inside?[pos.x,pos.z]:null,found:[...found],visited:[...visited],flower,lit,solved,free}
+ sessionSave={breachMemory:witnessing&&panel==='talk'&&replies[0]===standByRider,breachTime:day===13&&witnessing?breachScene.state.time:undefined,escort:day===13&&crossingStage==='done'?escort?.state:undefined,roof:onRoof,day,tracked,poolVisit,leavingPool,dispatch:{...dispatchState},journey:{...journey},mounted:riding,mare:day?undefined:riding?[pos.x,pos.z,horseYaw]:[hitch.x,hitch.z,stableHorse.rotation.y],finished:day===13&&!!crossingStage&&!escort?.state.fromBreach,crossingStage:day===13?crossingStage:undefined,cleared:day===13?cleared:undefined,x:west.inside?-8:afloat?50.7:footing.x,z:west.inside?-17.5:afloat?4:footing.z,passage:west.inside?[pos.x,pos.z]:null,found:[...found],visited:[...visited],flower,lit,solved,free}
  if(sessionOnly)return
  try{localStorage.setItem('conch01',JSON.stringify(sessionSave))}
  catch{sessionOnly=true;speakingPrompt='';msg=sessionNotice;until=clock+5}
@@ -2742,9 +2742,16 @@ ui.onclick=e=>{
   if(!day){
    const m=s.mare
    if(Array.isArray(m)&&m.length===3&&m.every(Number.isFinite)&&abs(m[0])<=52&&abs(m[1])<80)parkMare(m[0],m[1],m[2])
+   // Older saves lack the departure flag. Only infer it at the winning shot,
+   // never on a map visit or when the player explicitly returned to the bow.
+   const wonHere=s.leavingPool===undefined&&journey.step===4&&journey.shot&&
+    found.has('Golden fish')&&pos.x===-29&&pos.z===17
+   leavingPool=!free&&!poolVisit&&!s.mounted&&dist(-29,17)<4&&(s.leavingPool===true||wonHere)
+   const guided=storyGoal()&&!poolVisit&&(leavingPool||!action)&&dist(axis,10.6)>=.48&&
+    !(pos.x>=36&&abs(pos.z-4)<13)&&!(pos.x===yardEntry.x&&pos.z===yardEntry.z)
    if(s.mounted&&!west.inside){riding=true;horseYaw=yaw=stableHorse.rotation.y}
    // Replan after restoring the mare, which can block the footpath.
-   else if(tracked!==null&&canSteer()&&!west.inside&&!onRoof&&!onStair(pos.x,pos.z)&&
+   else if((tracked!==null||guided)&&canSteer()&&!west.inside&&!onRoof&&!onStair(pos.x,pos.z)&&
     !journey.homecoming&&journey.river===undefined&&(s.journey||!canJoinCourier()))faceRoute()
    nearby();save()
    if(!s.journey&&canJoinCourier()){walk(0);offerCourier()}
