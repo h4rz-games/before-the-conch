@@ -1861,7 +1861,8 @@ function readJourney(){
 function save(){
  if(mode!=='play')return
  const footing=climb?.from??pos
- sessionSave={breachMemory:witnessing&&panel==='talk'&&replies[0]===standByRider,breachTime:day===13&&witnessing?breachScene.state.time:undefined,escort:day===13&&crossingStage==='done'?escort?.state:undefined,roof:onRoof,day,tracked,poolVisit,leavingPool,dispatch:{...dispatchState},journey:{...journey},mounted:riding,mare:day?undefined:riding?[pos.x,pos.z,horseYaw]:[hitch.x,hitch.z,stableHorse.rotation.y],finished:day===13&&!!crossingStage&&!escort?.state.fromBreach,crossingStage:day===13?crossingStage:undefined,cleared:day===13?cleared:undefined,x:west.inside?-8:afloat?50.7:footing.x,z:west.inside?-17.5:afloat?4:footing.z,passage:west.inside?[pos.x,pos.z]:null,found:[...found],visited:[...visited],flower,lit,solved,free}
+ const brief=witnessing&&panel==='talk'&&replies[0]===leaveTalk
+ sessionSave={chariot:panel==='talk'&&day===1?chariotLine:undefined,briefReturn:brief?briefReturn:undefined,breachMemory:witnessing&&panel==='talk'&&replies[0]===standByRider,breachTime:day===13&&witnessing?breachScene.state.time:undefined,escort:day===13&&crossingStage==='done'?escort?.state:undefined,roof:onRoof,day,tracked,poolVisit,leavingPool,dispatch:{...dispatchState},journey:{...journey},mounted:riding,mare:day?undefined:riding?[pos.x,pos.z,horseYaw]:[hitch.x,hitch.z,stableHorse.rotation.y],finished:day===13&&!!crossingStage&&!escort?.state.fromBreach,crossingStage:day===13?crossingStage:undefined,cleared:day===13?cleared:undefined,x:west.inside?-8:afloat?50.7:footing.x,z:west.inside?-17.5:afloat?4:footing.z,passage:west.inside?[pos.x,pos.z]:null,found:[...found],visited:[...visited],flower,lit,solved,free}
  if(sessionOnly)return
  try{localStorage.setItem('conch01',JSON.stringify(sessionSave))}
  catch{sessionOnly=true;speakingPrompt='';msg=sessionNotice;until=clock+5}
@@ -1930,7 +1931,7 @@ function talk(name,line,...options:[string,()=>void][]){
   view(V(1.18,2.84,-2.14),V(focus,innerHeight<450?2.04:2.14,0))
  }
  const spoken=line
- const verse=name==='Krishna'&&day===1?teachingVerse:''
+ const verse=name==='Krishna'&&day===1&&chariotLine!=='promise'?chariotLine:''
  if(verse)line+='<small class="verse">Bhagavad Gita '+verse+' · paraphrase</small>'
  replies=options.map(o=>o[1])
  ui.innerHTML='<div role="dialog" aria-labelledby="speaker"><div class="dialogTools">'+button('Leave','Leave')+'<button data-a="Read" hidden>Read aloud</button>'+button('Save &amp; quit','Main menu')+'</div><aside class="exchange"><h3 id="speaker">'+name+'</h3><p>'+line+'</p><div>'+options.map(([text],i)=>button(text,'reply'+i)).join('')+'</div></aside></div>'
@@ -2401,19 +2402,29 @@ function escortControls(){
   path.blocked?'Give them room':d<4||path.waiting&&d<=21?'Wait for rider':bearingTo(path.end.x,path.end.z).arrow+' Blue flag · '+d+' m'
  return '<div class="rankGoal reunion escort">'+(arrived?cue:button((mobile()?'':'R · ')+cue,'Escort'))+button((mobile()?'':'G · ')+'Aerial view','Aerial')+'</div>'
 }
-function returnToKrishna(){
+function returnToKrishna(line=''){
  go(1);walk(0);returnLight=clock
  score.play('chime',.32,.82)
- chariotLesson()
+ if(!resumeChariot(line))chariotLesson()
 }
-let teachingVerse=''
+// A choice in the journal is permanent. Only an open exchange has a bookmark.
+let chariotLine='',briefReturn=''
+function resumeChariot(line){
+ if(line==='question')dilemma()
+ else if(line==='promise'&&journey.promise)chariotLesson()
+ else if(line==='18.63'&&['duty','balance'].includes(journey.teaching))reflectOnChoice()
+ else if(line==='2.47'&&journey.teaching==='duty'||line==='2.48'&&journey.teaching==='balance')showTeaching()
+ else return false
+ return true
+}
 function chariotLesson(){
- teachingVerse=''
+ chariotLine='promise'
  if(!journey.promise)return dilemma()
  const line=journey.escorted===journey.promise?(journey.promise==='ride'?'You slowed your horse. Two riders reached the blue standard together.':'You waited when the rider faltered. They could see the way home.') :journey.promise==='ride'?'You promised to ride beside them. Let their pace set yours.':'You promised to wait. Stay where they can see you.'
  talk('Krishna',line,['Witness the universal form',()=>sequence('vision')],['Revisit Arjuna’s question',dilemma])
 }
 function dilemma(){
+ chariotLine='question'
  const memory=journey.shot?'At the pool, a fish. Here, my own kin. ':'My teacher and my cousins stand against me. '
  talk('Arjuna',memory+'What victory is worth their lives?',
  ['Lay down the bow?',()=>teaching('duty')],['What if we fail?',()=>teaching('balance')],
@@ -2422,24 +2433,28 @@ function dilemma(){
 function teaching(choice){
  journey.teaching=choice
  found.add('The chariot dialogue')
- const duty=choice==='duty'
- teachingVerse=duty?'2.47':'2.48'
+ showTeaching()
+}
+function showTeaching(){
+ const duty=journey.teaching==='duty'
+ chariotLine=duty?'2.47':'2.48'
  talk('Krishna',duty?'Do the work that is yours. You cannot command its fruit.':'Meet success and failure with the same steady mind.',
- ['Follow Abhimanyu',startWitness],['Who decides?',reflectOnChoice],['See the vision',()=>sequence('vision')])
+ ['Follow Abhimanyu',()=>startWitness(chariotLine)],['Who decides?',reflectOnChoice],['See the vision',()=>sequence('vision')])
 }
 function reflectOnChoice(){
- teachingVerse='18.63'
+ chariotLine='18.63'
  talk('Krishna','I have offered counsel. Think it over. The choice is yours.',
- ['Follow Abhimanyu',startWitness],['Witness the universal form',()=>sequence('vision')],['Stay beside Arjuna',close])
+ ['Follow Abhimanyu',()=>startWitness(chariotLine)],['Witness the universal form',()=>sequence('vision')],['Stay beside Arjuna',leaveTalk])
 }
-function startWitness(){
+function startWitness(line=''){
  go(13)
  walk(0)
- witnessBrief()
+ witnessBrief(line)
 }
-function witnessBrief(){
+function witnessBrief(line=''){
+ briefReturn=line
  talk('Day 13 · The breach','The Pandavas promise to follow Abhimanyu. Stay behind his karnikara tree standard. Your signal is an imagined part of this telling.',
- ['Follow the chariot',close],['Invented drill',startPractice],['Return to Krishna',returnToKrishna])
+ ['Follow the chariot',leaveTalk],['Invented drill',startPractice],['Return to Krishna',()=>returnToKrishna(line)])
 }
 function witnessEnd(){
  view(V(2.7,3.34,-7.75),V(0,0,-10.41))
@@ -2611,7 +2626,7 @@ function sunrise(){
 let returnClock=0
 function sequence(s){
  releaseLook()
- transfer=null;parkMare();resetMotion();if(panel==='talk')close()
+ transfer=null;parkMare();resetMotion();if(panel==='talk'){close();if(day===1)save()}
  west.inside=false
  marketTurn=null
  prev=performance.now()
@@ -2734,7 +2749,9 @@ ui.onclick=e=>{
   // The first direct escorts used an unfinished crossing and no origin flag.
   const direct=s.day===13&&s.crossingStage==='done'&&!s.finished&&s.escort
   go(s.day,inScreen?yardEntry.x:s.x,inScreen?yardEntry.z:s.z,s.passage,s.cleared,savedCrossing(s),true,s.roof===true&&!s.mounted,direct?{...s.escort,fromBreach:true}:s.escort,s.breachTime)
-  if(witnessing&&s.breachMemory===true&&breachScene.state.time>=9.8)rememberBreach()
+  if(day===1&&s.chariot&&dist(0,0)<9)resumeChariot(s.chariot)
+  else if(witnessing&&typeof s.briefReturn==='string'&&!breachScene.state.time)witnessBrief(s.briefReturn)
+  else if(witnessing&&s.breachMemory===true&&breachScene.state.time>=9.8)rememberBreach()
   else if(crossingStage==='question'||crossingStage==='promise'){
    walk(0)
    resumeCrossing()
