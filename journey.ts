@@ -38,9 +38,12 @@ export function destination(j:Journey,pos,mounted,solved):[string,number,number]
  if(j.step<2){
   if(z<23.25&&x< -22.75)return ['Past the stalls',-21.34,19.41]
   if(z<18.9&&x> -18.25)return ['West to the stables',-20.8,17.52]
-  if(x> -13&&z>35)return ['Through the gate',0,34.58]
-  if(x> -13&&z<34.22&&z>5)return ['Around the stalls',-5,34.58]
-  if(x> -13&&z>=34.22)return ['West to the stables',-19.55,34.6]
+  // Stop short of the standard. The passage between the tower and
+  // the last counter only clears a westward line at z 34.13–35.08.
+  if(x> -13&&z>38.5)return ['Through the gate',0,34.62]
+  if(x> -13&&z>35.04)return ['West turn · Horse sign',-4.25,34.62]
+  if(x> -13&&z<34.34&&z>5)return ['Around the stalls',-4.25,34.62]
+  if(x> -13&&z>=34.34)return ['West to the stables',-19.55,34.6]
   return j.step===0?['Meet Nakula',-21.54,26.74]:['Mount the horse',-22.33,28.6]
  }
  if(j.step===2)return [mounted?'Ride to Arjuna':'Meet Arjuna',-25,16]

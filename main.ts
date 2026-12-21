@@ -1042,7 +1042,7 @@ function riverTime(t,dt){
   }
  }
 }
-const waySigns=westSigns(city,group,g=>root=g,put)
+const {signs:waySigns,archery:rangeSigns}=westSigns(city,group,g=>root=g,put)
 const yard=group(city)
 root=yard
 const {ridingHorse:stableHorse,time:stableTime,yardWalls,horseBounds,waterTrough,yardCart}=stables(yard,put)
@@ -1065,7 +1065,7 @@ grow(farBank,14)
 walls.push([40.8,52.6,6.7,5.15],[31.47,53.6,3.05,1.83])
 walls.push(...yardWalls)
 // Match the gold and teal of the fish sign at the actual shooting position.
-root=waySigns
+root=rangeSigns
 c(-29,.012,17,.93,.017,.93,gold)
 c(-29,.023,17,.865,.013,.865,blue)
 for(let i=0;i<12;i++){
@@ -1516,7 +1516,7 @@ function streetEvent(dt:number){
   state.z=max(22,old-(pos.z<old-4&&abs(pos.x)<5?9.8:5.9)*dt)
   if(!quietCity()&&old>44&&state.z<=44&&dist(0,44)<16&&clock>=until){
    score.play('horn',.25,1.23)
-   say('“War is coming! Make way to the palace!”',3.3)
+   say('“War is coming! Make way to the palace!”',3.3,'gateWarning')
   }
   if(state.z===22)changeDispatch('waiting')
  }else if(state.stage==='waiting'){
@@ -4495,20 +4495,24 @@ function frame(now){
  const outside=!(abs(pos.x)<21.5&&pos.z<=-8&&pos.z>-42)
  const clear=!onRoof&&!climb&&!panel&&!day&&!action&&!riding&&!aim&&!afloat&&!aligning&&!west.inside&&!nearHorse()&&clock>=until&&!terrace&&!onStair(pos.x,pos.z)
  const primary=action&&(action===reportHome||action===joinChart||action===joinRiver||action===lightFerry||action===stableLesson||action===archeryLesson||action===queenLesson||journey.step===3&&dist(-29,17)<4||journey.step===5&&!solved&&dist(8.65,-12.2)<2.6||dist(0,-30)<5)
- const guide=action!==reportHome&&!onRoof&&!climb&&!onStair(pos.x,pos.z)&&!care&&!transfer&&!panel&&!day&&!aim&&!afloat&&!aligning&&!west.inside&&clock>=until&&
+ const gateWarning=!free&&journey.step===0&&tracked===null&&clock<until&&speakingPrompt==='gateWarning'
+ const guide=action!==reportHome&&!onRoof&&!climb&&!onStair(pos.x,pos.z)&&!care&&!transfer&&!panel&&!day&&!aim&&!afloat&&!aligning&&!west.inside&&(clock>=until||gateWarning)&&
   (journey.river!==undefined&&action!==lightFerry||tracked!==null||!poolVisit&&!primary&&!free&&!journey.sunrise&&!found.has('Panchajanya'))
  const teach=tracked===null&&clear&&(showControls||!mobile())&&t<7
  const lesson=mobile()?'Move with the stick · Drag to look':'WASD to move · '+cameraHint
+ const showDispatch=tracked===null&&!panel&&!day&&!aim&&!aligning&&!afloat&&!west.inside&&!transfer
+ const childCue=showDispatch&&dispatchState.stage==='waiting'&&dist(0,22)<13&&abs(pos.x)<5&&clock>=until
+  ?riding?'Dismount near the rider':'A child calls for help · Bazaar':''
  html=(guide&&caption==='Maya Sabha'?'':(day===1?'<header class="dilemmaTitle">':'<header>')+caption+'</header>')
  if(guide||teach){
-  html+='<footer class="guidance"><span>'+(guide?palaceGuide():'')+(teach?'<em>'+lesson+'</em>':guide&&!mobile()?'<em>'+(tracked!==null?'G · Face route':action?hint:riding?'F · Dismount · Shift to gallop':'G · Face path · '+cameraHint)+'</em>':'')+'</span></footer>'
+  html+='<footer class="guidance"><span>'+(guide?palaceGuide():'')+(childCue?'<em>'+childCue+'</em>':gateWarning?'<em>'+(mobile()?'':'G · Face path　')+msg+'</em>':teach?'<em>'+lesson+'</em>':guide&&!mobile()?'<em>'+(tracked!==null?'G · Face route':action?hint:riding?'F · Dismount · Shift to gallop':'G · Face path · '+cameraHint)+'</em>':'')+'</span></footer>'
  }else if(!mobile()||clock<until)html+='<footer><span>'+(clock<until?msg:hint)+'</span></footer>'
- if(tracked===null&&!panel&&!day&&!aim&&!aligning&&!afloat&&!west.inside&&!transfer){
+ if(showDispatch){
   const {stage}=dispatchState
   if(atFamily()){
    html='<div class="rankGoal reunion family"><em>“I can’t find Mother!”</em>'+button((mobile()?'':'E · ')+'Help the girl','Help')+button((mobile()?'':'R · ')+'Carry warning','Warn')+'</div>'
-  }else if(stage==='waiting'&&dist(0,22)<13&&abs(pos.x)<5&&clock>=until){
-   html+='<div class="rankGoal">'+(riding?'Dismount near the rider':'A child calls for help · Bazaar')+'</div>'
+  }else if(childCue&&!guide&&!teach){
+   html+='<div class="rankGoal">'+childCue+'</div>'
   }else if(stage==='warn'&&clock>=until&&(!action||action===warnWatch)&&abs(pos.x)<7&&pos.z> -7&&pos.z<32){
    html='<header>Palace watch</header><footer><span>'+(action===warnWatch?(mobile()?'The guards await':hint):dist(0,-2)<5&&riding?'Dismount to warn the guards':bearingTo(0,-2).arrow+' Palace guards · '+Math.round(dist(0,-2))+' m')+'</span></footer>'
   }
@@ -4586,7 +4590,8 @@ function frame(now){
  stageChariot()
  const touring=mode==='tour',gallop=touring&&t>=20&&t<25
  const featured=touring&&(t>=12&&t<29||t>=35&&t<49||t>=53&&t<58)
- waySigns.visible=free&&mode==='play'
+ waySigns.visible=(free||journey.step===0)&&mode==='play'
+ rangeSigns.visible=free
  stableTime.value=clock
  const atGate=!day&&!riding&&abs(pos.z-42)<9&&abs(pos.x)<22&&framing?.travel<.34
  const closeToWall=atGate||(!day&&!riding&&framing?.marketClose)||(!day&&!riding&&dist(-23,30)<11&&framing?.travel<.37)||(!day&&pos.x< -4&&pos.z< -8&&Math.hypot(C.position.x-pos.x,C.position.z-pos.z,C.position.y-pos.y-1.65)<.77)||!day&&pos.x>3&&pos.x<23&&abs(pos.z-32.6)<4&&!riding&&framing?.travel<.39

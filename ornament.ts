@@ -191,7 +191,7 @@ export function gateCarving(){
 
 // Enamel on gilded wood. The bow itself is the direction of travel.
 export function westSigns(city,group,use,put){
- const signs=group(city)
+ const signs=group(city),archery=group(signs)
  function enamel(fish:boolean){
   return artwork(960,352,(g:CanvasRenderingContext2D)=>{
    const ivory='#fff5d2',gold='#ffc74d',ink='#042536',red='#ed4820'
@@ -231,7 +231,7 @@ export function westSigns(city,group,use,put){
  }
  const horse=enamel(false),fish=enamel(true)
  function board(x,y,z,angle,width,material,right=false){
-  const holder=group(signs,x,y,z)
+  const holder=group(material===fish?archery:signs,x,y,z)
   holder.rotation.y=angle;use(holder)
   const h=width*352/960
   put('wood',0,0,0,width+.07,h+.06,.12,0x643110)
@@ -250,9 +250,11 @@ export function westSigns(city,group,use,put){
  use(signs)
  put('wood',-5,4.98,34.12,.14,.11,.36,0x773515)
  put('wood',-24.64,3.40,34.55,.83,.11,.11,0x773515)
+ use(archery)
  put('wood',-25,4.84,22.9,.13,.13,1.36,0x773515)
  put('wood',-25,4.18,23.44,.14,1.46,.14,0x773515)
  put('wood',-25,4.41,22.95,.1,1.13,.1,0x773515,0,0,-PI/4)
+ use(signs)
  // An inlaid border follows the narrow passage between the stall and tower.
  for(let i=0;i<16;i++){
   const x=-3.65-i
@@ -260,5 +262,5 @@ export function westSigns(city,group,use,put){
   put('b',x,.047,34.62,.16,.016,.16,0xffc04c,PI/4)
  }
  use(city)
- return signs
+ return {signs,archery}
 }
