@@ -88,13 +88,6 @@ export function discoveries(city,group,use,put,lore){
    if(!k)b(x,.218,z,.009,.24,.009,ivory)
   }
  }
- // A brass traveller crosses the same seven rings displayed in the pavilion.
- const token=group(map);use(token)
- c(0,0,0,.048,.035,.048,ivory)
- o(0,.058,0,.044,.063,.044,light)
- put('r',0,.025,0,.069,.069,.49,light,0,0,PI/2)
- const gate=group(map);use(gate)
- for(const side of [-1,1])o(side*.056,0,0,.014,.023,.03,ivory)
  const lectern=item('Manuscripts',1.5)
  b(0,.09,0,1.46,.18,.71,wood)
  for(let side of [-1,1])put('p',side*.46,.16,0,.193,.817,.181,gold)
@@ -138,14 +131,12 @@ export function discoveries(city,group,use,put,lore){
  const seal=group(observatory,.48,2.33,.166);use(seal)
  put('r',0,0,0,.177,.177,.31,light)
  use(city)
- return {map,spokes,token,gate,update(camera,time,charted,playing){
-  token.visible=playing
-  if(!playing)gate.visible=false
+ return function update(camera,time,charted){
   for(const g of pieces)g.visible=g.position.distanceToSquared(camera.position)<33**2
   plume.rotation.set(-.09,-.59+.21*sin(time*1.45),-.19+.06*sin(time))
   disc.rotation.z=time*.23;disc.position.y=1.37+.056*sin(time*1.88)
-  if(!playing)spokes.forEach((g,i)=>g.rotation.y=time*(i%2?1:-1)*(.09-i*.007))
+  spokes.forEach((g,i)=>g.rotation.y=time*(i%2?1:-1)*(.09-i*.007))
   seal.visible=charted
- }}
+ }
 }
 

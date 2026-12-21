@@ -202,11 +202,16 @@ button.gap{min-height:44px;font:14px Georgia;letter-spacing:.06em;margin:0;text-
 .ranksView button{width:auto;min-height:46px;padding:0 14px;pointer-events:auto}
 
 .pausePlay.cityActivities{left:20px;right:auto}
-.boardTools button{min-width:46px}
-@media (min-aspect-ratio: 5/4){
- .ranksView.boardTools{left:auto;right:1.5vw;width:22vw;bottom:32%}
- .boardTools div{flex-wrap:wrap}
- .boardTools button{padding:0 7px}
- .boardTools button[data-a="studyStep"]{order:-1;flex-basis:100%}
-}
-.boardTools button.openRing{background:#ffda86;color:#271500;border-color:#fff0ae;box-shadow:0 0 14px #ffc24e80}
+
+.drill{position:absolute;inset:0;--edge:max(12px,env(safe-area-inset-bottom));font:15px Georgia}
+.drill .tally,.drill .bearing{position:absolute;background:#100e1de6;padding:9px 13px;border-bottom:2px solid #ffc878}
+.drill .tally{left:12px;top:14px}
+.drill .bearing{left:50%;transform:translateX(-50%);bottom:22%;white-space:pre;color:#ffe591}
+.drill button{min-height:46px;touch-action:none;user-select:none}
+.drill [data-a]{position:absolute;right:10px;top:6px}
+.drill .steer,.drill [data-run=w]{position:absolute;bottom:var(--edge)}
+.drill .steer{left:3vw}
+.drill [data-run=w]{right:3vw}
+.drill [data-run]{border-radius:30px;min-width:60px;height:56px;font-size:15px}
+.drill [data-run]:active{background:#985123}
+@media(max-width:460px){.drill .tally{font-size:12px;padding:8px 5px;left:5px}.drill button{padding:9px}.drill .steer{left:0}}

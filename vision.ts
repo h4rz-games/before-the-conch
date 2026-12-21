@@ -78,7 +78,7 @@ export function vision(space,camera,source){
  let seed=271
  const random=()=> (seed=seed*16807%2147483647)/2147483647
  const nebula=panel(space,painting(1536,g=>{
-  g.fillStyle='#070523';g.fillRect(-1,-1,2,2);g.globalCompositeOperation='lighter'
+  g.globalCompositeOperation='lighter'
   for(let j=0;j<3300;j++){
    const x=random()*2-1,y=.37*x+.107*sin(9*x)+.08*sin(16*x)+(random()+random()-1)*.32
    glow(g,x,y,.012+random()**3*.17,['#67158411','#2542aa16','#a0316e09','#5a59cc0c'][j%4])
@@ -88,6 +88,11 @@ export function vision(space,camera,source){
    g.fillStyle=j%2?'#fff7dda0':'#a7c2ffbb';g.fillRect(x,y,w,w)
    if(j%38===0)glow(g,x,y,.008,'#739fff69')
   }
+  // Feather the old forward vista into the sky as the viewer turns.
+  g.globalCompositeOperation='destination-in'
+  const edge=g.createRadialGradient(0,0,.55,0,0,.99)
+  edge.addColorStop(0,'#fff');edge.addColorStop(1,'#fff0')
+  g.fillStyle=edge;g.fillRect(-1,-1,2,2)
  }),640,-157)
  nebula.rotation.z=-.76
  const gold=panel(space,painting(1536,ornament),46,-20)
@@ -214,6 +219,41 @@ export function vision(space,camera,source){
     gl_FragColor=vec4(base*(.13+k)+pow(1.-abs(N.z),3.)*vec3(.23,.55,.93),1.);
    }`}))
   orb.position.set(x,y,z);orb.rotation.z=.43*i;space.add(orb);planets.push(orb)
+ }
+ // A wraparound star field gives the side and rear views their own landmarks.
+ const panorama=painting(1536,g=>{
+  g.fillStyle='#05051b';g.fillRect(-1,-1,2,2);g.globalCompositeOperation='lighter'
+  for(let i=0;i<4200;i++){
+   const u=random()*2-1,v=.31*sin(PI*u)+.06*cos(15*PI*u)+.35*(random()+random()-1)
+   g.globalAlpha=smooth(1-abs(u),0,.21)
+   const cool=.5+.5*sin(u*PI)
+   glow(g,u,v,.012+.13*random()**4,random()<cool?'#127eac0e':'#ac49670b')
+  }
+  g.globalAlpha=1
+  for(let i=0;i<9400;i++)glow(g,random()*2-1,random()*2-1,.001+random()**12*.004,'#d1e7ffdb')
+ })
+ const dome=new T.Mesh(new T.SphereGeometry(410,64,40),new T.MeshBasicMaterial({map:panorama,side:T.BackSide,fog:false}))
+ space.add(dome)
+ const spiral=painting(768,g=>{
+  g.globalCompositeOperation='lighter'
+  for(let i=0;i<6200;i++){
+   const r=random()**1.6*.93,a=5*r+i%3*tau/3+.45*(random()+random()-1)
+   glow(g,r*sin(a),r*cos(a),.003+random()**3*.063,i%4?'#639aff28':'#ff977e4c')
+  }
+  glow(g,0,0,.32,'#ffb569ff');glow(g,0,0,.13,'#ffefd4ff')
+ })
+ for(const [x,y,z,size] of [[-98,27,63,76],[106,-22,18,59],[28,16,169,94]]){
+  const cloud=panel(space,spiral,size,z)
+  cloud.position.set(x,y,z);cloud.lookAt(0,0,55);cloud.rotateZ(.46);cloud.scale.y=.54
+ }
+ for(const i of [1,4]){
+  const planet=planets[i],r=planet.geometry.parameters.radius
+  const belt=new T.Group();belt.position.copy(planet.position);belt.rotation.set(1.17,0,.38,'ZXY');space.add(belt)
+  for(let j=0;j<24;j++){
+   const band=r*(1.26+j*.031)
+   if(j===13||j===14)continue
+   belt.add(new T.Mesh(new T.RingGeometry(band,band+.027*r,128),new T.MeshBasicMaterial({side:T.DoubleSide,color:j%4?0xffdaa7:0xa1caff,transparent:true,opacity:.19+.53*random(),depthWrite:false})))
+  }
  }
  const feather=panel(camera,painting(768,featherArt),.88,-1.66)
  feather.renderOrder=5
