@@ -2156,7 +2156,7 @@ function tendMare(dt:number){
  hero.position.copy(pos)
  const angle=(x:number)=>Math.atan2(sin(x),cos(x))
  hero.rotation.y=a.angle+angle(-pi/2-a.angle)*u
- if(!first&&!a.manual){
+ if(!free&&!first&&!a.manual){
   yaw=a.yaw+angle(3.19-a.yaw)*u
   pitch=T.MathUtils.lerp(pitch,.14,u)
  }
@@ -2268,7 +2268,7 @@ function riverWalk(dt:number){
  }
 }
 function leadMare(dt:number){
- const home=hitch.distanceTo(homeHitch)<.1&&!riding
+ const home=hitch.distanceTo(homeHitch)<.1&&(!riding||transfer?.yard&&journey.tended)
  const present=mode==='play'&&!day&&home
  if(!present){lead=0;nakula.position.set(-21.54,0,26.74);nakula.userData.pace=0;return}
  if(journey.led)lead=1
@@ -3141,7 +3141,11 @@ function nearby(){
    continue
   }
   if(free&&n==='Arjuna'){offer(n,watchArjuna);continue}
-  offer(n,()=>{if(speaker)speaker.greeted=clock;found.add(n);say(n+'  ·  '+line,6,speaker?prompt:'');save()})
+  offer(n,()=>{
+   if(free&&n==='Nakula')mareHello=clock
+   if(speaker)speaker.greeted=clock
+   found.add(n);say(n+'  ·  '+line,6,speaker?prompt:'');save()
+  })
  }
  if(dist(13.5,-28.65)<4.1&&pos.z< -24.6&&pos.z> -28.6&&abs(pos.x-13.5)<2.5){
   offer(found.has(roofMark)?'Join Sahadeva':'Sight a star',joinChart)
@@ -3169,7 +3173,13 @@ function nearby(){
 function nearHorse(){return !onRoof&&!climb&&!day&&!aim&&!aligning&&!afloat&&!west.inside&&dist(hitch.x,hitch.z)<3.13}
 
 // Keep just one mare in play. The standing model also carries its own shadow.
-let transfer=null
+let transfer=null,mareHello=-10
+function yardShot(){
+ if(!free||first||!canSteer()||day||hitch.distanceTo(homeHitch)>.1)return false
+ if(transfer)return transfer.yard&&!transfer.manual
+ if(care)return !care.manual
+ return !riding&&clock-mareHello<2.75
+}
 function parkMare(x=homeHitch.x,z=homeHitch.z,angle=0){
  hitch.set(x,ground(x,z),z)
  stableHorse.rotation.y=angle
@@ -3198,14 +3208,20 @@ function changeSaddle(){
   if(!Number.isFinite(best)){riding=true;say('Move into open space to dismount.');return}
   if(arriving)yaw=Math.atan2(pos.x+25,pos.z-16)
  }else{
-  if(speakingPrompt==='mareReady')until=0
+  if(speakingPrompt==='mareReady'||speakingPrompt==='E  ·  Nakula')until=0
   track('horse_mount')
   riding=true;horseYaw=yaw=stableHorse.rotation.y
   pos.copy(hitch)
   if(!free&&journey.step===1)journey.step=2
  }
  resetMotion();framing=null;pitch=.14
- transfer={from,startYaw,arc:Math.atan2(sin(yaw-startYaw),cos(yaw-startYaw)),age:0}
+ mareHello=-10
+ const yard=free&&!first&&hitch.distanceTo(homeHitch)<.1
+ const approach=yard&&riding&&abs(from.z-hitch.z)>1.56
+ // Nakula stands on the east side. Leave him room on a head-on approach.
+ const clearance=approach&&from.z<hitch.z&&!journey.tended?.72:0
+ const side=(riding?from:pos).x<hitch.x+clearance?-1:1
+ transfer={from,startYaw,yard,side,approach,elapsed:0,arc:Math.atan2(sin(yaw-startYaw),cos(yaw-startYaw)),age:0}
  action=null;prompt='';save()
 }
 function key(k){return +keys.has(k)}
@@ -3862,7 +3878,8 @@ try{followTurns=localStorage.conchFollowTurns!=='0'}catch{}
 let followTravel:{base:number,angle:number,time:number,stick:typeof touch.state.stick}|null=null
 let lookUntil=-1
 function manualLook(delta:number){
- signalAt=lessonViewAt=-10
+ signalAt=lessonViewAt=mareHello=-10
+ if(transfer?.yard&&!transfer.manual){transfer.manual=true;yaw=transfer.startYaw+transfer.arc}
  if(care)care.manual=true
  poolTurn=null
  yaw+=delta
@@ -3873,7 +3890,7 @@ function manualLook(delta:number){
 }
 function walk(dt){
  if(climb&&panel!=='photo'){climbFrame(dt);return}
- if(canSteer()&&!transfer){
+ if(canSteer()&&(!transfer||transfer.yard)){
   const turn=key('arrowleft')-key('arrowright'),tilt=key('arrowdown')-key('arrowup')
   if(turn||tilt){
    finishMarketTurn();followGap=false
@@ -3894,6 +3911,7 @@ function walk(dt){
  const input=stick??touch.state
  const f=key('w')-key('s')+input.y,l=key('d')-key('a')+input.x
  const magnitude=Math.hypot(l,f)
+ if(magnitude||panel||vy!==0||first)mareHello=-10
  if(care&&(magnitude||!canSteer()||vy!==0))leaveCare()
  pace=T.MathUtils.damp(pace,magnitude>0?1:0,17,dt)
  const inputAngle=Math.atan2(-l,f)
@@ -4054,16 +4072,27 @@ function walk(dt){
  let seat=seated?1:0
  hero.position.copy(pos)
  if(transfer){
-  const t=min(1,transfer.age+=dt/.64)
+  const duration=transfer.yard?.98:.64
+  const approach=transfer.approach?.62:0
+  transfer.elapsed+=dt
+  const t=transfer.age=max(0,min(1,(transfer.elapsed-approach)/duration))
   const weight=smoothstep01(t),rise=smoothstep01(riding?t*1.36:(1-t)*1.36)
   seat=smoothstep01(riding?(t-.29)*1.5:(.71-t)*1.5)
-  hero.position.lerp(transfer.from,1-weight)
+  if(approach){
+   // Approach the saddle from the flank, clear of the mare's neck.
+   const s=smoothstep01(transfer.elapsed/approach)
+   const edge=hitch.x+transfer.side*1.06
+   hero.position.z+=(transfer.from.z-hitch.z)*(1-smoothstep01((transfer.elapsed-.14)/(approach-.14)))
+   hero.position.x+=(T.MathUtils.lerp(transfer.from.x,edge,smoothstep01(transfer.elapsed/.29))-hitch.x)*(1-weight)
+   stride=.86*sin(pi*s);phase+=dt*11
+  }else hero.position.lerp(transfer.from,1-weight)
   hero.position.y+=.726*rise+.12*sin(pi*t)
-  yaw=transfer.startYaw+transfer.arc*weight
+  if(!transfer.manual)yaw=transfer.startYaw+transfer.arc*weight
   flight.y=.68*sin(pi*t)
   if(t===1){transfer=null;pace=0;score.play('silk',.18,1.08)}
  }else if(seated)hero.position.y+=.726+bob
- const facing=transfer||seated?horseYaw+pi:(followTravel&&magnitude?travelYaw:yaw)+pi+inputAngle
+ const approaching=transfer?.approach&&transfer.age===0
+ const facing=approaching?Math.atan2(hitch.x-hero.position.x,hitch.z-hero.position.z):transfer||seated?horseYaw+pi:(followTravel&&magnitude?travelYaw:yaw)+pi+inputAngle
  const turn=facing-hero.rotation.y
  hero.rotation.y+=Math.atan2(sin(turn),cos(turn))*(dt&&!riding?1-Math.exp(-17*dt):1)
  if(care)tendMare(dt)
@@ -4812,6 +4841,30 @@ function frame(now){
   const overhead=survey(ui.querySelector('.worldMap')!,landmarks,pos,yaw,riderMarker(),delta,i=>afloat||west.inside?[]:streetPath(pos,tripEnd(i),streetBlocked))
   S.fog.density=.0024
   R.render(S,overhead)
+ }else if(yardShot()){
+  // A fixed cut from the open side of the yard keeps the saddle in view
+  // even when the player has backed up to the horse.
+  signalView.copy(C,false)
+  if(care||!transfer&&journey.tended&&pos.x>hitch.x){
+   signalView.position.set(-20.36,2.24,23.08)
+   signalView.lookAt(-21.94,1.25,26.91)
+  }else if(!transfer){
+   signalView.position.set(-23.65,2.63,22.7)
+   signalView.lookAt(-22.72,1.23,27.4)
+  }else if(transfer.side===-1&&transfer.from.z<hitch.z-1){
+   signalView.position.set(-24,3.42,22.84)
+   signalView.lookAt(-22.4,1.28,27.4)
+  }else if(transfer?.side===-1){
+   signalView.position.set(-20.83,3.42,34.2)
+   signalView.lookAt(-22.82,1.21,28.12)
+  }else{
+   signalView.position.set(-17.46,3.24,25.61)
+   signalView.lookAt(-22.3,1.21,journey.tended?27.48:27.9)
+  }
+  signalView.fov=C.aspect<.8?83:45
+  signalView.updateProjectionMatrix()
+  hero.visible=true
+  R.render(S,signalView)
  }else if(lessonViewAt>=0){
   const t=clock-lessonViewAt
   signalView.copy(C,false)
