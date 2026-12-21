@@ -177,6 +177,7 @@ export function soundtrack(stalls=[],teams=[]){
  }
  function levels(m,s){
   musicLevel=m;soundLevel=s
+  if(testing&&preview&&!(preview==='music'?m:s))clearPreview()
   if(!ctx)return
   music.gain.setTargetAtTime(m,ctx.currentTime,.025)
   fx.gain.setTargetAtTime(s,ctx.currentTime,.025)
@@ -213,12 +214,20 @@ export function soundtrack(stalls=[],teams=[]){
   silence();heard=false
   return false
  }
- let testing=false,pending=false,checkEnd=0
+ let testing=false,preview:'music'|'effects'|null=null,pendingUntil=0
+ function clearPreview(){
+  preview=null;pendingUntil=0
+  for(const g of live)g.disconnect()
+ }
+ function openCheck(){
+  testing=true
+  silence()
+  clearPreview()
+ }
  function stopTest(){
   if(!testing)return
-  testing=pending=false
-  silence()
-  for(const g of live)g.disconnect()
+  clearPreview()
+  testing=false
  }
  function requestPlayback(){
   if(!musicLevel&&!soundLevel)return
@@ -227,35 +236,35 @@ export function soundtrack(stalls=[],teams=[]){
    if(session)session.type='playback'
   }catch{} // Browsers may deny a change of audio route.
  }
- function test(){
-  stopTest()
+ function test(channel:'music'|'effects'){
+  if(!testing||document.hidden)return
+  clearPreview()
+  if(!(channel==='music'?musicLevel:soundLevel))return
   requestPlayback()
   unavailable=false
-  testing=pending=true
-  checkEnd=0
+  preview=channel
+  pendingUntil=performance.now()+1000
   if(ctx?.state==='closed'){ctx=null;bank.clear();live.clear()}
-  silence()
-  const wasPaused=paused
-  if(wasPaused)haltScore(false,false)
-  if(!wasPaused||!ctx)start()
+  if(paused)haltScore(false,false)
+  start()
   checkPhrase()
  }
  function checkPhrase(){
-  if(!pending||ctx?.state!=='running'||document.hidden)return
-  pending=false
-  if(!musicLevel&&!soundLevel)return
-  const tune=musicLevel>0
-  for(const [delay,pitch] of [[0,1],[.29,1.25],[.58,1.5],[1.03,2]]){
-   play('vina',.64,pitch,0,tune,delay)
-  }
-  checkEnd=ctx.currentTime+2.48
+  if(!pendingUntil||ctx?.state!=='running'||document.hidden)return
+  const timely=performance.now()<pendingUntil
+  pendingUntil=0
+  if(!timely)return
+  if(preview==='music')play('vina',.64,1.5,0,true)
+  else if(preview==='effects')play('drum',.72,1)
  }
  function status(){
-  if(!ctx||ctx.state==='closed')return 'Audio unavailable. Try again or continue silently.'
-  if(!musicLevel&&!soundLevel)return 'Music and effects are muted. Raise either level to test.'
-  if(ctx.state!=='running')return 'Audio '+ctx.state+'. Tap to try again.'
-  if(!checkEnd)return 'Tap Play test again to hear four notes.'
-  return checkEnd>ctx.currentTime?'Listen for four plucked notes.':'Audio engine running. Did you hear four notes?'
+  if(!musicLevel&&!soundLevel)return 'Muted'
+  if(unavailable||ctx?.state==='closed')return 'Unavailable'
+  if(!ctx)return 'Off'
+  if(ctx.state!=='running')return ctx.state==='suspended'?'Suspended':'Interrupted'
+  if(!musicLevel)return 'Music muted'
+  if(!soundLevel)return 'Effects muted'
+  return 'Ready'
  }
  function start(){
   if(unavailable||document.hidden)return
@@ -454,8 +463,8 @@ export function soundtrack(stalls=[],teams=[]){
  }
  document.addEventListener('visibilitychange',()=>{
   if(!ctx)return
-  if(document.hidden)suspend()
+  if(document.hidden){if(testing)clearPreview();suspend()}
   else resume()
  })
- return {start,test,status,stopTest,play,levels,frame,holdTour,resetTour,haltScore,call,effect,silence,join,leave,cue,movement,answering:()=>verse==='reply',playing:()=>verse==='call'||verse==='answer'}
+ return {start,openCheck,test,status,stopTest,play,levels,frame,holdTour,resetTour,haltScore,call,effect,silence,join,leave,cue,movement,answering:()=>verse==='reply',playing:()=>verse==='call'||verse==='answer'}
 }

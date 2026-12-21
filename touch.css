@@ -137,6 +137,7 @@ aside.cameraTools{left:15px;transform:translateY(-50%);width:286px;padding:20px;
  .mobile aside:has([data-a="Begin Journey"]) button{width:calc(50% - 4px);min-width:0;margin:0;overflow-wrap:anywhere}
 }
 aside [data-a="Sound check"]{color:#ffe59c;border-color:#d6ac67}
+aside.soundCheck button:disabled{opacity:.5;cursor:default}
 aside.soundCheck p{font-size:15px;margin:.6em 0}
 aside.soundCheck [role=status]{min-height:2.5em}
 @media(orientation:landscape) and (max-height:440px){

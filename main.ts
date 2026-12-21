@@ -2652,7 +2652,21 @@ function startJourney(choice){
  journey={step:free?6:0};go();showControls=true;if(!free)courier()
 }
 let soundReturn=''
-const soundCheck=button('Enable & test sound','Sound check')
+function soundStatus(){
+ const state=score.status()
+ if(panel!=='Sound check')return 'Sound check · '+state
+ if(state==='Muted')return 'Both muted. Raise a level to test.'
+ if(state==='Music muted')return 'Music muted. Raise Music to test the pluck.'
+ if(state==='Effects muted')return 'Effects muted. Raise Effects to test the drum.'
+ if(state==='Off')return 'Choose a preview to start audio.'
+ if(state==='Ready')return 'Audio engine running. Choose a preview.'
+ return state+' · Tap a preview to try again.'
+}
+function previewButtons(){
+ if(panel!=='Sound check')return
+ ui.querySelector<HTMLButtonElement>('[data-a="Pluck"]').disabled=!music
+ ui.querySelector<HTMLButtonElement>('[data-a="Drum"]').disabled=!sound
+}
 let beforePhoto=null
 function drawPanel(){
  followTravel=null
@@ -2664,6 +2678,7 @@ function drawPanel(){
   if(first||aim)cameraTools.focus=3
   yaw=C.rotation.y;pitch=-C.rotation.x
  }
+ const soundCheck=button(soundStatus(),'Sound check')
  let body=''
  if(panel==='memory')body='<section class="memory"><p>'+moments[day].line+'</p>'+button('Return','Back')+'</section>'
  if(panel==='menu'){
@@ -2676,8 +2691,8 @@ function drawPanel(){
  if(panel==='pause'&&!trial)body=menu('Journey paused',button('Save &amp; quit','Main menu')+(!free&&!day?button('Journey guide'):'')+soundCheck+(mobile()?'<p>Drag to look around. Push the stick to its edge to run.</p>':'<p>Click the world for mouse look · Esc releases and pauses<br>Arrow keys look around · Drag also works<br>WASD to move · Shift to run · Space to jump · E to interact · F to ride<br>V view · M map · J journal · T timeline<br>P photo · H hide · Esc pause</p>')+['Map','Journal',...(day?['Timeline']:[]),'photo','Settings','Reset position'].map(x=>button(x==='photo'?'Photo mode':x,x)).join(''))
  if(panel==='pause'&&trial)body='<aside><h3>Mounted archery</h3><p>Imagined exercise · Hit two different targets.<br>Hold to draw. Release when the ring turns green.</p>'+button('Resume','Back')+button('Leave range')+button('Save &amp; quit','Main menu')+'</aside>'
  if(panel==='Settings')body=menu(panel,soundCheck+timeControl()+'<label>Follow turns<select data-k="follow"><option value="1" '+(followTurns?'selected':'')+'>On</option><option value="0" '+(!followTurns?'selected':'')+'>Off</option></select></label>'+slider('Music','music',music)+slider('Effects','sound',sound)+['Low','Medium','High','Ultra'].map((x,i)=>button((i===quality?'✧ ':'')+x,x)).join(''))
- if(panel==='Sound check')body='<aside class="soundCheck"><h3>Sound check</h3><div role="status">'+score.status()+'</div>'+button('Play test again','Sound check')+
-  slider('Music','music',music)+slider('Effects','sound',sound)+'<p>No sound? Check media volume, Silent Mode and Bluetooth output.</p>'+button('Back')+'</aside>'
+ if(panel==='Sound check')body='<aside class="soundCheck"><h3>Sound check</h3><div role="status">'+soundStatus()+'</div>'+
+  '<div>'+slider('Music','music',music)+button('Play pluck','Pluck')+'</div><div>'+slider('Effects','sound',sound)+button('Play drum','Drum')+'</div><p>No sound? Check media volume, Silent Mode and Bluetooth output.</p>'+button('Back')+'</aside>'
  if(panel==='Journal')body=journal(found,lore,dispatchState.stage)
  if(panel==='Map'){
   body=atlas(landmarks,visited,free,pos,yaw,day,storyGoal(),day?undefined:riderMarker(),tracked)
@@ -2696,9 +2711,10 @@ function drawPanel(){
    button('Capture PNG','Capture')+'<small>Q / E descend / rise · H hide<br>C capture · P exit</small></aside>'
  }
  ui.innerHTML=body
- if(confirmingStart()||panel==='Sound check')ui.querySelector('button').focus()
+ previewButtons()
+ if(confirmingStart()||panel==='Sound check')ui.querySelector('button:not(:disabled)').focus()
 }
-ui.oninput=e=>{let v=+e.target.value;switch(e.target.dataset.k){case'follow':followTurns=!!v;try{localStorage.conchFollowTurns=String(v)}catch{}break;case'focus':cameraTools.focus=2**v;e.target.previousElementSibling.textContent=cameraTools.focus.toFixed(1)+' m';break;case'blur':cameraTools.blur=v;break;case'day':cityHour=v;break;case'music':music=v;score.levels(music,sound);break;case'sound':sound=v;score.levels(music,sound);break;case'speed':speed=v;break;case'lens':C.fov=v;C.updateProjectionMatrix()}}
+ui.oninput=e=>{let v=+e.target.value;switch(e.target.dataset.k){case'follow':followTurns=!!v;try{localStorage.conchFollowTurns=String(v)}catch{}break;case'focus':cameraTools.focus=2**v;e.target.previousElementSibling.textContent=cameraTools.focus.toFixed(1)+' m';break;case'blur':cameraTools.blur=v;break;case'day':cityHour=v;break;case'music':music=v;score.levels(music,sound);previewButtons();break;case'sound':sound=v;score.levels(music,sound);previewButtons();break;case'speed':speed=v;break;case'lens':C.fov=v;C.updateProjectionMatrix()}}
 function close(){stopReading();score.stopTest();if(beforePhoto){yaw=beforePhoto.yaw;pitch=beforePhoto.pitch;cityHour=beforePhoto.cityHour;beforePhoto=null}last="";if(panel==='photo'){cameraTools.dispose();freeze=bars=false;C.fov=C.aspect<.8?72:58;C.updateProjectionMatrix()}panel='';hidden=false;ui.innerHTML=''}
 ui.onclick=e=>{
  let a=e.target.closest('[data-a]')?.dataset.a;if(!a)return
@@ -2722,8 +2738,9 @@ ui.onclick=e=>{
  if(a==='Face'){if(tracked===null&&atArjuna())press('f');else faceRoute();return}
  if(a==='Sound check'){
   if(panel!=='Sound check')soundReturn=panel
-  score.test();panel='Sound check';drawPanel();return
+  score.openCheck();panel='Sound check';drawPanel();return
  }
+ if(panel==='Sound check'&&(a==='Pluck'||a==='Drum')){score.test(a==='Pluck'?'music':'effects');return}
  if(panel==='Sound check'){score.stopTest();panel=soundReturn;drawPanel();ui.querySelector('[data-a="Sound check"]')?.focus();return}
  startAudio()
  if(a==='Main menu'){if(trial)laneMode(false);stopReading();save()}
@@ -4703,8 +4720,9 @@ function frame(now){
   burst.scale.setScalar(.1+1.47*contact);burst.rotation.y=contact*.43
   sparks.material.opacity=.96*(1-smoothstep01(contact/2.85))
  }
- if(panel==='Sound check'){
-  const status=ui.querySelector('[role=status]'),text=score.status()
+ if(panel==='Sound check'||panel==='Settings'||panel==='pause'||panel==='menu'){
+  const checking=panel==='Sound check'
+  const status=ui.querySelector(checking?'[role=status]':'[data-a="Sound check"]'),text=soundStatus()
   if(status&&status.textContent!==text)status.textContent=text
  }
  const musicPos=mode==='tour'||mode==='intro'?C.position:pos
