@@ -49,7 +49,7 @@ Menu opens the journal, settings, and photo mode. While flying, hold Rise or Low
 
 ## Build and deploy
 
-Run `npm run build` then `npm run preview`. Serve the contents of dist together on a static HTTPS host, keeping the assets directory, credits and both model formats alongside index.html. A relative base supports subfolders. No runtime network services, credentials or external asset hosts are needed. Avoid opening index.html through file URLs.
+Run `npm run build` then `npm run preview`. Serve the contents of dist together on a static HTTPS host, keeping the assets directory, credits and both model formats alongside index.html. A relative base supports subfolders. The game runs without external services. On games.h4rz.dev only, Google Analytics records page views, starts, resumes, horse mounts, boat boarding, fish shot outcomes and tour completion. Save data stays in the browser. Avoid opening index.html through file URLs.
 
 During production builds, Vite generates lossless gzip copies of the five models as `*.glb.bin`. Serve these as binary files without adding a gzip Content-Encoding header. Browsers with native gzip streams unpack those copies locally. Development and older browsers request the original `.glb` files. Each browser downloads one set.
 

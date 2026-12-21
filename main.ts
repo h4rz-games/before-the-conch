@@ -1,3 +1,4 @@
+import {track} from './analytics'
 import {breach} from './breach'
 import {escortPath,friendlyStandard} from './escort'
 import {mountedRange,ridingPass,railX,faceX,height as targetHeight} from './mountedRange'
@@ -2556,7 +2557,7 @@ function sequence(s){
  marketTurn=null
  prev=performance.now()
  if(mode==='tour')clock=returnClock
- if(s==='tour')returnClock=clock
+ if(s==='tour'){returnClock=clock;track('game_start',{mode:'tour'})}
  ride(0,false,clock,0,false);riding=false;stride=0;phase=0;traveller.userData.gesture=0
  dock();hush();score.resetTour(mode==='tour');practice.reset();charge=0;stargazing=aligning=false;mode=s;shot=9;elapsed=0;panel='';paused=false;hidden=false;aim=false;if(s==='conch')conch()}
 function button(label,action=label){return '<button data-a="'+action+'">'+label+'</button>'}
@@ -2572,6 +2573,7 @@ const confirmingStart=()=>panel==='Begin Journey'||panel==='Free Exploration'
 function startJourney(choice){
  lead=0;setTrack(null);dispatchState=restoreDispatch()
  free=choice==='Free Exploration'
+ track('game_start',{mode:free?'exploration':'journey'})
  visited.clear();found.clear();flower=0;lit=solved=false
  journey={step:free?6:0};go();showControls=true;if(!free)courier()
 }
@@ -2662,6 +2664,7 @@ ui.onclick=e=>{
  else if(a==='Continue Journey'){
   const s=readJourney()
   if(!s){drawPanel();return}
+  track('game_resume',{mode:s.free?'exploration':'journey'})
   setTrack(Number.isInteger(s.tracked)&&landmarks[s.tracked]?s.tracked:null)
   lead=0;poolVisit=s.poolVisit===true&&tracked===null&&!s.day
   dispatchState=restoreDispatch(s.dispatch);journey=restoreJourney(s.journey);found=new Set(s.found);visited=new Set(s.visited)
@@ -2887,6 +2890,7 @@ function nearby(){
  if(afloat){offer('Return to the steps  ·  W/S row  ·  A/D steer',()=>go(0,50.7,4));return}
  if(!day&&dist(51,4)<2.4&&!riding)offer('Row on the Yamuna',()=>{
   if(speakingPrompt==='arrival')until=0
+  track('boat_board')
   afloat=true;vy=0;first=false;yaw=heading;pitch=.244;pos.copy(boats[0].position);save()
  })
  if(day){
@@ -3061,6 +3065,7 @@ function changeSaddle(){
   if(!Number.isFinite(best)){riding=true;say('Move into open space to dismount.');return}
   if(arriving)yaw=Math.atan2(pos.x+25,pos.z-16)
  }else{
+  track('horse_mount')
   riding=true;horseYaw=yaw=stableHorse.rotation.y
   pos.copy(hitch)
   if(!free&&journey.step===1)journey.step=2
@@ -3438,6 +3443,7 @@ function advanceShot(dt){
  if(hit&&before<volleyEnd+1.08&&shot>=volleyEnd+1.08)score.play('splash',.24)
  if(before>=volleyEnd||shot<volleyEnd)return
  speakingPrompt=''
+ track('fish_shot',{result:hit?'hit':'miss'})
  if(hit){
   found.add('Golden fish')
   lessonShot=!free&&(journey.step===2||journey.step===3)
@@ -4178,7 +4184,7 @@ function frame(now){
  cinematic(min(11.99,t));flash=max(0,.64-t*.33)
  html='<section class="prologue">'+title+'<p>“Before the arrows darkened the sky,<br>there was a city of light.”</p>'+button('Enter Indraprastha')+'</section>'
  }else if(mode==='tour'){
- if(t>=165){sequence('intro');return}
+ if(t>=165){track('tour_complete');sequence('intro');return}
  clock=t
  if(afloat&&(t<25||t>=29))dock()
  if(t<20||t>=25)ride(0,false,t,0,false)
