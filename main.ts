@@ -2167,7 +2167,7 @@ function tendMare(dt:number){
  }
  if(t>2.18){
   leaveCare()
-  say(mobile()?'She’s ready · Mount':'She’s ready · F to mount',2.5)
+  say(mobile()?'She’s ready · Mount':'She’s ready · F to mount',2.5,'mareReady')
  }
 }
 // The river walk is an imagined encounter. Only the companion moves on a
@@ -2293,7 +2293,7 @@ function archeryLesson(){
   return
  }
  talk('Arjuna',(journey.answer==='wait'?'You waited for the mare. Wait once more. ':journey.answer==='hand'?'Keep that hand steady. ':'The queen wants an answer? Try my bow. ')+'String the bow. Send five arrows through the high ring.',
- ['Show me',showShot],['How do I aim?',()=>talk('Arjuna',mobile()?'Hold Draw, then release to string the bow. Draw again. Release as the fish turns left on the far side.':'Hold and release to string the bow. Draw again. Release as the fish turns left on the far side.',
+ ['Show me',showShot],['How do I aim?',()=>talk('Arjuna',mobile()?'Hold Draw, then release to string the bow. Draw again. Release as the fish turns left on the far side.':'Hold Space or left mouse, then release to string the bow. Draw again. Release as the fish turns left on the far side.',
  ['Show me',showShot],['Take the bow',startFish])],['Take the bow',startFish],['Carry the question onward',()=>onward(4)])
 }
 function showShot(){
@@ -3124,6 +3124,7 @@ function changeSaddle(){
   if(!Number.isFinite(best)){riding=true;say('Move into open space to dismount.');return}
   if(arriving)yaw=Math.atan2(pos.x+25,pos.z-16)
  }else{
+  if(speakingPrompt==='mareReady')until=0
   track('horse_mount')
   riding=true;horseYaw=yaw=stableHorse.rotation.y
   pos.copy(hitch)
@@ -3140,6 +3141,7 @@ onkeydown=e=>{
   return
  }
  if(e.repeat||e.target instanceof HTMLSelectElement&&['ArrowUp','ArrowDown','Enter',' '].includes(e.key))return
+ if(e.key===' '&&aim&&!panel)e.preventDefault()
  const k=e.key.toLowerCase();keys.add(k);press(k)
 }
 function press(k){
@@ -3147,7 +3149,7 @@ function press(k){
   if(k==='e')laneMode(false)
   if(k==='r')laneMode(true)
   if(k==='w'&&!trial.ended)trial.pace()
-  if(k===' ')beginDraw()
+  if(k===' ')beginDraw('space')
   return
  }
  if(!panel&&!trial&&k==='e'&&mode==='play'&&inYard()){laneMode(true);return}
@@ -3198,9 +3200,10 @@ function press(k){
  if(k==='e'){action?.();if(!canSteer())releaseLook()}
  if(k==='v'&&!aligning&&!high){finishMarketTurn();first=!first}
  if(k==='f'&&(riding||nearHorse())){changeSaddle();return}
+ if(aim&&k===' '){beginDraw('space');return}
  if(!afloat&&!aligning&&!high&&k===' '&&vy===0)vy=6
 }
-onkeyup=e=>{keys.delete(e.key.toLowerCase());if(trial&&e.key===' ')releaseDraw(true)}
+onkeyup=e=>{keys.delete(e.key.toLowerCase());if(e.key===' '&&(trial||aim))releaseDraw(true,'space')}
 const world=R.domElement
 let clickStart=null,lookRequested=false,lookLocked=false,lookBlocked=false
 function canSteer(){
@@ -3233,7 +3236,7 @@ world.addEventListener('click',e=>{
  lookRequested=true
  try{world.requestPointerLock()?.catch(lockDenied)}catch{lockDenied()}
 })
-onblur=()=>{keys.clear();releaseLook()}
+onblur=()=>{keys.clear();charge=0;releaseLook()}
 onmousemove=e=>{
  if(trial||(e.target!==world&&e.target!==window)||e.sourceCapabilities?.firesTouchEvents||mode!=='play'||panel&&panel!=='photo')return
  if(!e.buttons&&!aim&&day!==19&&!lookLocked||aim&&shot<volleyEnd&&!panel)return
@@ -3520,18 +3523,23 @@ R.domElement.addEventListener('pointerdown',e=>{
  clickStart=e.pointerType==='mouse'&&e.button===0&&canSteer()&&!lookRequested?{x:e.clientX,y:e.clientY}:null
  if(mode==='tour'&&!paused&&e.button===0)startAudio()
 })
-R.domElement.onmousedown=e=>{if(e.button===0)beginDraw()}
-function beginDraw(){
- if(trial&&!panel){
-  if(charge||trial.ended||trial.flying)return
+R.domElement.onmousedown=e=>{if(e.button===0)beginDraw('mouse')}
+type DrawInput='mouse'|'space'|'touch'
+let drawInput:DrawInput
+function beginDraw(input:DrawInput='touch'){
+ if(charge||panel||mode!=='play')return
+ drawInput=input
+ if(trial){
+  if(trial.ended||trial.flying)return
   trial.start();charge=.01;score.play('draw',.32);return
  }
- if(panel||mode!=='play'||!(aim||day===19)||aim&&shot<(hit?2.95:volleyEnd))return
+ if(!(aim||day===19)||aim&&shot<(hit?2.95:volleyEnd))return
  // A fresh draw clears the previous wake so it cannot move the next sight picture.
  if(aim){shot=9;hit=false;until=0;missReason=''}
  charge=.01;score.play('draw',.32)
 }
-function releaseDraw(ok){
+function releaseDraw(ok,input:DrawInput='touch'){
+ if(input!==drawInput)return
  if(ok&&charge&&!panel&&!trial?.ended){
   if(trial){
    releasePoint.copy(nock);recoil=1
@@ -3545,7 +3553,7 @@ function releaseDraw(ok){
  }
  charge=0
 }
-onmouseup=()=>releaseDraw(true)
+onmouseup=e=>{if(e.button===0)releaseDraw(true,'mouse')}
 const touch=controls(R.domElement,press,(x,y)=>{
  if(trial||aim&&shot<volleyEnd&&!panel)return
  const s=(aim||aligning||day===19?.0029:.0055)
@@ -4370,7 +4378,8 @@ function frame(now){
  else if(day===19)html='<footer><span>'+ (clock<until?msg:hint)+'</span></footer>'+'<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:28px;text-shadow:0 0 2px #210e04,0 0 4px #210e04">⊙</div><header style="width:max-content;max-width:95%;font-size:clamp(10px,1.6vw,13px);letter-spacing:.13em">'+weapons[weapon]+' · Hold and release '+(charge?'✧'.repeat(Math.ceil(charge*5)):'')+'</header>'
  }
  if(aim&&!panel&&shot>=(hit?2.95:2.75)){
-  const cue=!charge&&clock<until&&shot===9&&missReason?missReason:!strung?(!charge?'Hold to string the bow':charge<.85?'Keep bending…':'Release to fit the string'):!charge?'Read the water · Hold to raise':charge<.85?'Center the ring · Keep drawing':'Release five as it turns left'
+  const hold=mobile()?'Hold Draw':'Hold Space or left mouse'
+  const cue=!charge&&clock<until&&shot===9&&missReason?missReason:!strung?(!charge?hold+' to string the bow':charge<.85?'Keep bending…':'Release to fit the string'):!charge?'Read the water · '+hold+' to raise':charge<.85?'Center the ring · Keep drawing':'Release five as it turns left'
   html='<header style="max-width:96%;font-size:clamp(10px,1.45vw,13px)">'+cue+'</header>'+(strung&&charge>=.43?'<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:23px;text-shadow:0 1px 3px #231">⊙</div>':'')+(mobile()?'':'<footer><span>E · Leave archery</span></footer>')
  }
  if(mode==='play'&&!mobile()&&!panel&&!aim&&!aligning&&day!==19)html+='<button class="pausePlay" data-a="Pause">Esc · Menu</button>'
