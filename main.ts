@@ -1593,6 +1593,9 @@ function streetEvent(dt:number){
 const contactShadows=streetShadows(city,[...residents,...walkers,hero,merchant,...riderCrowd])
 let welcomed=-Infinity
 fitReins(traveller)
+const stirrup=traveller.userData.stirrup=new T.Vector2()
+const saddleHand=traveller.userData.bowGrip=new T.Vector4()
+const reinHand=traveller.userData.drawGrip=V()
 const flight=traveller.userData.flight=new T.Vector4()
 let landing=1,pace=0
 function resetMotion(){climb=null;onRoof=false;grip.set(0,0);leaveCare();followTravel=null;landing=1;pace=stride=0;flight.set(0,0,0,0)}
@@ -4078,21 +4081,38 @@ function walk(dt){
   const t=transfer.age=max(0,min(1,(transfer.elapsed-approach)/duration))
   const weight=smoothstep01(t),rise=smoothstep01(riding?t*1.36:(1-t)*1.36)
   seat=smoothstep01(riding?(t-.29)*1.5:(.71-t)*1.5)
-  if(approach){
+  if(approach&&t===0){
    // Approach the saddle from the flank, clear of the mare's neck.
    const s=smoothstep01(transfer.elapsed/approach)
    const edge=hitch.x+transfer.side*1.06
    hero.position.z+=(transfer.from.z-hitch.z)*(1-smoothstep01((transfer.elapsed-.14)/(approach-.14)))
-   hero.position.x+=(T.MathUtils.lerp(transfer.from.x,edge,smoothstep01(transfer.elapsed/.29))-hitch.x)*(1-weight)
+   hero.position.x=T.MathUtils.lerp(transfer.from.x,edge,smoothstep01(transfer.elapsed/.29))
    stride=.86*sin(pi*s);phase+=dt*11
-  }else hero.position.lerp(transfer.from,1-weight)
-  hero.position.y+=.726*rise+.12*sin(pi*t)
+  }else if(transfer.yard){
+   // Reverse the same step, push and settle when returning to the ground.
+   const u=riding?t:1-t,side=transfer.side
+   const step=smoothstep01(u/.32),lift=smoothstep01((u-.28)/.38)
+   const settle=smoothstep01((u-.68)/.32)
+   const foot=riding?transfer.from:pos
+   const gap=approach?1.06:abs(foot.x-hitch.x)
+   hero.position.x=hitch.x+side*((1-step)*gap+step*(.64-.38*lift-.26*settle))
+   hero.position.z=hitch.z+(approach?0:(foot.z-hitch.z)*(1-step))
+   hero.position.y=hitch.y+.893*lift-.167*settle
+   flight.y=.74*sin(pi*smoothstep01((u-.09)/.37))
+   stride=.87*sin(pi*step);phase+=dt*13
+  }else{
+   hero.position.lerp(transfer.from,1-weight)
+   hero.position.y+=.726*rise+.12*sin(pi*t)
+   flight.y=.68*sin(pi*t)
+  }
   if(!transfer.manual)yaw=transfer.startYaw+transfer.arc*weight
-  flight.y=.68*sin(pi*t)
   if(t===1){transfer=null;pace=0;score.play('silk',.18,1.08)}
  }else if(seated)hero.position.y+=.726+bob
  const approaching=transfer?.approach&&transfer.age===0
- const facing=approaching?Math.atan2(hitch.x-hero.position.x,hitch.z-hero.position.z):transfer||seated?horseYaw+pi:(followTravel&&magnitude?travelYaw:yaw)+pi+inputAngle
+ const greeting=yardShot()&&!transfer&&!care
+ const facing=greeting?Math.atan2(nakula.position.x-pos.x,nakula.position.z-pos.z)
+  :approaching?Math.atan2(hitch.x-hero.position.x,hitch.z-hero.position.z)
+  :transfer||seated?horseYaw+pi:(followTravel&&magnitude?travelYaw:yaw)+pi+inputAngle
  const turn=facing-hero.rotation.y
  hero.rotation.y+=Math.atan2(sin(turn),cos(turn))*(dt&&!riding?1-Math.exp(-17*dt):1)
  if(care)tendMare(dt)
@@ -4822,7 +4842,19 @@ function frame(now){
  }
  inFormation.value=mandala.visible
  renderUnits(C,mandala.visible,day>0||reveal)
- const saddle=transfer?smoothstep01((riding?transfer.age-.29:.71-transfer.age)*1.5):riding||escortMounted()||afloat||gallop?1:0
+ stirrup.set(0,0);saddleHand.w=0
+ let saddle=transfer?smoothstep01((riding?transfer.age-.29:.71-transfer.age)*1.5):riding||escortMounted()||afloat||gallop?1:0
+ if(transfer?.yard){
+  const u=riding?transfer.age:1-transfer.age,side=transfer.side
+  if(u>0)stirrup.set(side,u)
+  saddle=smoothstep01((u-.22)/.66)
+  const grip=smoothstep01((u-.1)/.2)*(1-smoothstep01((u-.73)/.19))
+  const lift=smoothstep01((u-.29)/.42)
+  stroke.w=.265*smoothstep01((u-.13)/.28)*(1-smoothstep01((u-.69)/.26))
+  const reach=side*(.52-.41*lift),height=1.479-.55*lift
+  saddleHand.set(reach+.15,height,.29+.17*lift,grip)
+  reinHand.set(reach-.15,height,.29+.17*lift)
+ }
  animatePeople(C,hero,walkers,clock,stride,saddle,day>0||reveal,mandala.visible,phase,stroke)
  if(!day&&R.shadowMap.enabled)trimShadows(C,sun.position,mode==='play'&&active!==null&&panel!=='photo')
  if(mobile()&&panel!=='photo'&&dt>0&&delta<.15){

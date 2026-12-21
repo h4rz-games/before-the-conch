@@ -102,7 +102,7 @@ vec3 sleeveTo(vec3 p,vec3 base,vec3 shoulder,vec3 elbow,vec3 wrist,bool rowing){
 const shader=`
 varying float headLight;
 uniform vec4 gait,flight;
-uniform vec2 climbing;
+uniform vec2 climbing,stirrup;
 uniform float gesture,bend,reach,ceramic,grip,presentFlowers;
 uniform float driver,reins;
 uniform vec4 row;
@@ -142,6 +142,25 @@ void articulate(inout vec3 p){
  }
  p.yz=mix(p.yz,q,leg);
  p.x+=side*(row.x>.01?.046:.29)*gait.w*leg;
+ // The leg at the stirrup bears the weight. The other trails behind
+ // the hips, sweeps over the cantle, then folds against the far flank.
+ if(stirrup.x!=0.&&leg>0.){
+  float t=stirrup.y;
+  if(side==stirrup.x){
+   float arc=smoothstep(.36,.65,t);
+   float fold=smoothstep(.73,.945,t);
+   vec3 foot=rest-vec3(side*.107,.94,.01);
+   foot.yz=swing(1.75*arc)*foot.yz;
+   foot.xz=swing(side*.86*(smoothstep(.57,.76,t)-fold))*foot.xz;
+   foot.x-=side*.24*sin(3.14159*smoothstep(.22,.64,t))*smoothstep(.0,.7,.94-y);
+   foot+=vec3(side*.107,.94,.01);
+   p=mix(p,foot,leg*(1.-fold));
+  }else{
+   float plant=smoothstep(.19,.36,t)*(1.-smoothstep(.44,.8,t));
+   p.x+=stirrup.x*.39*plant*leg;
+   p.y+=.22*plant*leg*(1.-smoothstep(.34,.76,y));
+  }
+ }
  // Fold the elbow first to clear the counter, extend above the rim and reverse.
  float inspect=ceramic*max(side,0.);
  float quiet=breath*(1.-inspect*reach);
@@ -163,15 +182,15 @@ void articulate(inout vec3 p){
  p.y+=.006*breath*smoothstep(1.,1.46,y);
  p.y-=(.105*land+.045*run*step*step)*smoothstep(.09,.86,y);
  p.z+=(.11*land+.078*run+.055*air)*smoothstep(.85,1.62,y);
- if(row.x>.01||reins>.5){
+ if(row.x>.01||reins>.5||stirrup.x!=0.){
   // The two grips mirror one another. Bend the elbow out and down on the
   // perpendicular bisector of the shoulder-to-wrist segment.
   p.z+=row.w*smoothstep(.93,1.45,y);
   // Shorten the vertical projection as the rider folds over the saddle.
-  float dip=reins>.5?row.w*row.w:0.;
+  float dip=(reins>.5||stirrup.x!=0.)?row.w*row.w:0.;
   p.y-=dip*smoothstep(.93,1.45,y);
   p.z+=dip*1.3*smoothstep(1.43,1.77,y);
-  if(uv.x>.5&&y<1.48){
+  if((row.x>.01||reins>.5)&&uv.x>.5&&y<1.48){
    vec3 shoulder=vec3(side*.21,1.425-dip,.02+row.w);
    vec3 wrist=reins>.5?vec3(side*.257,1.218,.484):vec3(side*row.x,row.yz);
    vec3 armLine=wrist-shoulder;
@@ -206,13 +225,17 @@ void articulate(inout vec3 p){
   p=mix(p,grasp,hold*(1.-smoothstep(.81,.922,y)));
  }
  if(bowGrip.w>0.&&uv.x>.5&&y<1.48){
-  vec3 shoulder=vec3(side*.21,1.425,.02);
+  float lean=stirrup.x!=0.?row.w:0.;
+  vec3 shoulder=vec3(side*.21,1.425-lean*lean,.02+lean);
   vec3 wrist=side>0.?bowGrip.xyz:drawGrip;
   vec3 line=wrist-shoulder;
   vec3 pole=side>0.?vec3(.6,-1.,0.):vec3(-1.,.15,-.45);
   vec3 normal=normalize(pole-line*dot(pole,line)/max(.001,dot(line,line)));
   vec3 elbow=.5*(wrist+shoulder)+normal*sqrt(max(.002,.082-.25*dot(line,line)));
-  vec3 posed=sleeveTo(rest,p,shoulder,elbow,wrist,true);
+  // The sleeve is authored around the upright shoulder. Let its upper
+  // edge follow the lean without translating the wrist off the pommel.
+  vec3 posed=sleeveTo(rest,p,vec3(side*.21,1.425,.02),elbow,wrist,true);
+  posed.yz+=vec2(-lean*lean,lean)*smoothstep(1.151,1.345,y)*(1.-smoothstep(1.345,1.467,y));
   if(y<.9){
    float a=clamp((.836-y)*20.,-.74,3.19);
    vec3 fingers=wrist+vec3(side*.038*cos(a),.81*(rest.z-.099),.038*sin(a));
@@ -341,6 +364,7 @@ export function actor(parent,x,y,z,name,tint,accent,scale=1,angle=0,unique=false
  mat.onBeforeCompile=s=>{
   gild(s)
   s.uniforms.gait={value:gait}
+  s.uniforms.stirrup={value:body.userData.stirrup||new T.Vector2()}
   s.uniforms.climbing={value:body.userData.climbing||new T.Vector2()}
   s.uniforms.flight={value:body.userData.flight||new T.Vector4(-1,0,0,0)}
   s.uniforms.carriage={value:body.userData.carriage||new T.Vector3()}
