@@ -3206,7 +3206,14 @@ function changeSaddle(){
    const x=from.x+1.19*side*cos(horseYaw)+along*sin(horseYaw)
    const z=from.z-1.19*side*sin(horseYaw)+along*cos(horseYaw)
    if(!clearFooting(x,z,from.y))continue
-   const rank=abs(along)*.4+(arriving?Math.hypot(x+25,z-16):side*sin(startYaw-horseYaw)<-.2?.1:0)
+   let rank=abs(along)*.4
+   if(arriving){
+    // Keep the conversation reachable, then favor room behind the rider
+    // for the follow camera as it turns toward Arjuna.
+    const d=Math.hypot(x+25,z-16)
+    const room=clearPath(x,z,(x+25)*3.65/d,(z-16)*3.65/d)
+    rank+=d+(d>=3.8||Math.hypot(x+29,z-17)<=2.8?8:0)+(first?0:3*(1-room))
+   }else if(side*sin(startYaw-horseYaw)<-.2)rank+=.1
    if(rank<best){best=rank;pos.set(x,ground(x,z),z)}
   }
   if(!Number.isFinite(best)){riding=true;say('Move into open space to dismount.');return}
