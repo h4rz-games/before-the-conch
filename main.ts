@@ -1042,7 +1042,7 @@ function riverTime(t,dt){
   }
  }
 }
-const {signs:waySigns,archery:rangeSigns}=westSigns(city,group,g=>root=g,put)
+const waySigns=westSigns(city,group,g=>root=g,put)
 const yard=group(city)
 root=yard
 const {ridingHorse:stableHorse,time:stableTime,yardWalls,horseBounds,waterTrough,yardCart}=stables(yard,put)
@@ -1065,7 +1065,7 @@ grow(farBank,14)
 walls.push([40.8,52.6,6.7,5.15],[31.47,53.6,3.05,1.83])
 walls.push(...yardWalls)
 // Match the gold and teal of the fish sign at the actual shooting position.
-root=rangeSigns
+root=waySigns
 c(-29,.012,17,.93,.017,.93,gold)
 c(-29,.023,17,.865,.013,.865,blue)
 for(let i=0;i<12;i++){
@@ -4590,8 +4590,7 @@ function frame(now){
  stageChariot()
  const touring=mode==='tour',gallop=touring&&t>=20&&t<25
  const featured=touring&&(t>=12&&t<29||t>=35&&t<49||t>=53&&t<58)
- waySigns.visible=(free||journey.step===0)&&mode==='play'
- rangeSigns.visible=free
+ waySigns.visible=mode==='play'
  stableTime.value=clock
  const atGate=!day&&!riding&&abs(pos.z-42)<9&&abs(pos.x)<22&&framing?.travel<.34
  const closeToWall=atGate||(!day&&!riding&&framing?.marketClose)||(!day&&!riding&&dist(-23,30)<11&&framing?.travel<.37)||(!day&&pos.x< -4&&pos.z< -8&&Math.hypot(C.position.x-pos.x,C.position.z-pos.z,C.position.y-pos.y-1.65)<.77)||!day&&pos.x>3&&pos.x<23&&abs(pos.z-32.6)<4&&!riding&&framing?.travel<.39
