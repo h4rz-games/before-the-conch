@@ -1159,6 +1159,26 @@ inPalace=false
 const relics=discoveries(city,group,g=>root=g,put,lore)
 const displays=[[-22,0,1.02,1.03],[-33,16,1.07,.38],[-13.5,-17.5,.75,.75],[14.54,-23.62,.72,.39],[13.5,-28.65,1.61,.52]]
 walls.push(...displays)
+// Open-sided study pavilion, set around the existing strategy table.
+root=city
+for(const i of [-1,1])for(const j of [-1,1]){
+ const x=-22+3.4*i,z=j*3.25
+ pillar(x,0,z,5.4,.37)
+ walls.push([x,z,.42,.42])
+}
+for(const [y,w,col] of [[5.35,7.6,ink],[5.53,8,gold],[5.68,8.4,red],[5.86,7.7,sand]]){
+ b(-22,y,0,w,.18,w,col)
+}
+put('d',-22,5.93,0,3.6,2.38,3.6,ivory)
+put('p',-22,8.24,0,.32,1.08,.32,gold)
+for(let i=0;i<32;i++){
+ const a=i*pi/16
+ b(-22+2.42*sin(a),.024,2.42*cos(a),.29,.023,.29,i%2?gold:blue,a+pi/4)
+}
+for(const j of [-1,1])for(let i=-14;i<=14;i++){
+ const h=4.94-.48*cos(i*pi/14)
+ o(-22+i*.223,h,j*3.3,.13,.17,.113,i%3?gold:red)
+}
 const sight=V(13.5,3.15,-25.4),beacon=V(13.98,3.82,-28.496).sub(sight).normalize()
 const signalView=new T.PerspectiveCamera(),signalEye=V(),signalAim=V()
 let signalAt=-10,lessonViewAt=-10,bowOfferAt=-10
@@ -1923,7 +1943,7 @@ const dust=particles(S,2600,.055,68,0xffdf9a)
 const rising=particles(C,2100,.018,9,0xffdf9a)
 rising.material.depthWrite=false
 let cleared=0,flower=0,lift=0,quality=1,cityHour=1,clock=0,day=0,mode='intro',panel='',hidden=false,first=false,riding=false,high=false,free=false,freeze=false,bars=false,speed=11,yaw=0,pitch=.13,vy=0,elapsed=0,paused=false,lit=false,solved=false,aim=false,charge=0,weapon=0,until=0,msg='',found=new Set<string>(),visited=new Set<string>(),music=.44,sound=.55
-const pos=V(0,0,47),keys=new Set(),landmarks=[['Great Gate',0,47],['Bazaar',0,22],['Lotus Gardens',21.18,8],['Royal Ghats',42,4],['Archery',-29,17],['Maya Sabha',0,-13],['Stables',yardEntry.x,yardEntry.z]],days={1:'Arjuna’s Dilemma',10:'Bhishma',13:'Chakravyuha',17:'Karna',18:'The Silence',19:'Celestial weapons'},weapons=['Agneyastra','Varunastra','Vayavyastra','Brahmastra']
+const pos=V(0,0,47),keys=new Set(),landmarks=[['Great Gate',0,47],['Bazaar',0,22],['Lotus Gardens',21.18,8],['Royal Ghats',42,4],['Archery',-29,17],['Maya Sabha',0,-13],['Stables',yardEntry.x,yardEntry.z],['Pavilion',-22,0]],days={1:'Arjuna’s Dilemma',10:'Bhishma',13:'Chakravyuha',17:'Karna',18:'The Silence',19:'Celestial weapons'},weapons=['Agneyastra','Varunastra','Vayavyastra','Brahmastra']
 let renderScale=1,avg=16,samples=0
 function resize(){
  const aspect=innerWidth/innerHeight
@@ -1955,7 +1975,7 @@ function readJourney(){
  }catch{return null}
 }
 function save(){
- if(mode!=='play')return
+ if(mode!=='play'&&mode!=='board')return
  const footing=climb?.from??pos
  const brief=witnessing&&panel==='talk'&&replies[0]===leaveTalk
  sessionSave={chariot:panel==='talk'&&day===1?chariotLine:undefined,briefReturn:brief?briefReturn:undefined,breachMemory:witnessing&&panel==='talk'&&replies[0]===standByRider,breachTime:day===13&&witnessing?breachScene.state.time:undefined,escort:day===13&&crossingStage==='done'?escort?.state:undefined,roof:onRoof,day,tracked,poolVisit,leavingPool,dispatch:{...dispatchState},journey:{...journey},mounted:riding,mare:day?undefined:riding?[pos.x,pos.z,horseYaw]:[hitch.x,hitch.z,stableHorse.rotation.y],finished:day===13&&!!crossingStage&&!escort?.state.fromBreach,crossingStage:day===13?crossingStage:undefined,cleared:day===13?cleared:undefined,x:west.inside?-8:afloat?50.7:footing.x,z:west.inside?-17.5:afloat?4:footing.z,passage:west.inside?[pos.x,pos.z]:null,found:[...found],visited:[...visited],flower,lit,solved,free}
@@ -2059,7 +2079,7 @@ function tripEnd(i:number){
   [4.3,32.6],dispatchState.stage==='waiting'?[0,23]:[-5.95,24],
   [21.18,8],[50,4],story&&journey.step===2?[-26.8,18.15]:[-27.6,19],
   story&&journey.step===4?[2,-16.5]:story&&journey.step===6?[0,-26.8]:[8.65,-12.2],
-  [-20.95,28.8]
+  [-20.95,28.8],[-22,2.4]
  ][i]
  return {name,x,z}
 }
@@ -2118,7 +2138,8 @@ function arrive(i:number){
   'Board the boat at the steps',
   journey.step===2&&!free?'Speak with Arjuna':'Read the water. Shoot through the high ring',
   storyGoal()?.place===5?route()[0]:solved?'Cross the bridge':'Stand on the lotus seal',
-  nearHorse()?'Greet the mare or mount':'Approach the saddle'
+  nearHorse()?'Greet the mare or mount':'Approach the saddle',
+  'Use the seven-ring table'
  ][i]
  say(landmarks[i][0]+' · '+(riding?'Dismount to explore':cue),3.3,'arrival')
  save()
@@ -2578,6 +2599,7 @@ const bowCues:[number,Parameters<typeof score.play>[0],number,number,number,bool
 ]
 let replayVision=false,flightDirection=0,visionTime=0
 function afterVision(){
+ if(studyVision){leaveStudy();return}
  score.silence();paused=false
  if(replayVision){
   replayVision=false;sequence('intro');day=0;panel='menu';drawPanel();return
@@ -2635,6 +2657,62 @@ function reportHome(){
  const thanks=journey.escorted==='ride'?'You slowed your mare so the rider could keep up.':'You waited where the rider could see you.'
  talk('Draupadi',thanks+' You both reached the blue standard. Take the boat at the Royal Ghats, courier.',
   ['Show the way to the boat',()=>{setTrack(3);faceRoute();save()}],['Stay in the hall',leaveTalk])
+}
+let studyVision=false,studyAge=0,steps=0,blockedUntil=0,bearing=0,missUntil=0
+function openTable(){
+ releaseLook();setTrack(null);until=0;panel='pavilion';drawPanel()
+}
+function enterStudy(stars:boolean){
+ startAudio();close();save();releaseLook();keys.clear()
+ studyVision=stars;paused=false;prev=performance.now()
+ if(stars){
+  mode='vision';day=-1;elapsed=68;flightDirection=0;visionTime=0
+ }else{
+  mode='board';bearing=0;steps=0;studyAge=0;missUntil=blockedUntil=0
+ }
+}
+function leaveStudy(){
+ studyVision=false;paused=false;mode='play';day=0;elapsed=8;prev=performance.now()
+ keys.clear();score.haltScore(false,false);score.silence();nearby();save()
+}
+const nextRank=()=>steps<7?6-steps:steps-7
+function openGap(){
+ const i=nextRank(),sector=pi/3
+ // Test the traveller against the same arc occupied by the figures on the table.
+ const a=((bearing-relics.spokes[i].rotation.y)%sector+sector)%sector
+ const end=.17+.78*(i+1)/(i+2)
+ const margin=steps<7?.056:.087
+ return a<.17-margin||a>end+margin
+}
+function crossRing(){
+ if(mode!=='board'||studyAge<blockedUntil)return
+ if(steps===14){steps=0;bearing=0;return}
+ const i=nextRank()
+ if(openGap()){
+  blockedUntil=studyAge+.22
+  steps++;score.play('vina',.34,.75+.1*(7-i),0,true)
+  if(steps===14){found.add('Chakravyuha');score.play('chime',.32);save()}
+ }else{
+  steps=Math.max(steps<7?0:7,steps-1)
+  score.play('drum',.34,.72)
+  missUntil=blockedUntil=studyAge+.58
+ }
+}
+
+function studyFrame(dt:number){
+ studyAge+=dt
+ const {map,spokes,gate,token}=relics
+ const r=steps<7?1.152-.144*steps:.144+.144*(steps-7)
+ token.position.set(r*sin(bearing),.2,r*cos(bearing))
+ const next=.024*(9+6*nextRank())
+ gate.position.set(next*sin(bearing),.21,next*cos(bearing))
+ gate.rotation.y=bearing
+ if(steps<14)spokes.forEach((g,i)=>g.rotation.y+=dt*(i%2?1:-1)*(.23+.025*i)*(steps<7?1:1.32))
+ gate.visible=steps<14&&openGap()
+ const height=1.6/(Math.tan(C.fov*pi/360)*Math.min(C.aspect,1))
+ view(map.localToWorld(V(0,height,.01)),map.localToWorld(V()))
+ const label=steps===14?'Both crossings complete':studyAge<missUntil?'Gap closed':(steps<7?'Inward':'Outward')+' · '+steps%7+' / 7'
+ return '<div class="bowTools">'+button('Leave','studyExit')+'</div><div class="ranksView boardTools"><span>'+label+'</span><div>'+(steps===14?button('Again','studyStep'):button('↻','studyLeft')+button(steps===7?'Go out':'Cross','studyStep')+button('↺','studyRight'))+'</div></div>'
 }
 function startPractice(){journey.returning=false;go(13,0,50);walk(0);practiceBrief()}
 function practiceBrief(){
@@ -2777,7 +2855,7 @@ function sequence(s){
 function button(label,action=label){return '<button data-a="'+action+'">'+label+'</button>'}
 function menu(title,body){return '<aside>✧<h3>'+title+'</h3>'+body+button('Back')+'</aside>'}
 const shortLandscape=matchMedia('(orientation:landscape) and (max-height:560px)')
-const title='<h1>Mahabharata</h1><h2>Before the Conch</h2>'
+const title='<h1>Indraprastha</h1><h2>Mahabharata · Before the Conch</h2>'
 function timeControl(){
  if(day&&mode!=='intro')return ''
  return '<label>Time of day<select data-k="day">'+['Dawn','Day','Sunset','Night'].map((title,i)=>'<option value="'+i+'" '+(i===cityHour?'selected':'')+'>'+title+'</option>').join('')+'</select></label>'
@@ -2787,6 +2865,7 @@ const confirmingStart=()=>panel==='Begin Journey'||panel==='Free Exploration'
 function startJourney(choice){
  lead=0;setTrack(null);dispatchState=restoreDispatch()
  free=choice==='Free Exploration'
+ if(free)dispatchState=restoreDispatch({stage:'delivered',peace:true})
  track('game_start',{mode:free?'exploration':'journey'})
  visited.clear();found.clear();flower=0;lit=solved=false
  journey={step:free?6:0};go();showControls=true;if(!free)courier()
@@ -2824,18 +2903,19 @@ function drawPanel(){
  if(panel==='menu'){
   const saved=readJourney()
   const warning=sessionOnly?sessionNotice:saved===null?'Your save cannot be read. Starting anew will ask before replacing it.':''
-  body=menu('Before the Conch',soundCheck+(warning?'<p>'+warning+'</p>':'')+
-   ['Begin Journey',...(saved?['Continue Journey']:[]),'Arjuna’s Vision','Free Exploration','Cinematic Tour','Settings'].map(x=>button(x)).join(''))
+  body=menu('Indraprastha',(warning?'<p>'+warning+'</p>':'')+
+   (saved?button('Continue','Continue Journey'):'')+button('Explore the city','Free Exploration')+button('Settings')+soundCheck)
  }
  if(confirmingStart())body='<aside role="alertdialog" aria-labelledby="startTitle" aria-describedby="startWarning">✧<h3 id="startTitle">'+panel+'?</h3><p id="startWarning">Starting '+(panel==='Begin Journey'?'a new guided journey':'free exploration')+' will replace your saved journey progress and journal.</p>'+button('Cancel')+button('Replace save and start')+'</aside>'
- if(panel==='pause'&&!trial)body=menu('Journey paused',button('Save &amp; quit','Main menu')+(!free&&!day?button('Journey guide'):'')+soundCheck+(mobile()?'<p>Drag to look around. Push the stick to its edge to run.</p>':'<p>Click the world for mouse look · Esc releases and pauses<br>Arrow keys look around · Drag also works<br>WASD to move · Shift to run · Space to jump · E to interact · F to ride<br>V view · M map · J journal · T timeline<br>P photo · H hide · Esc pause</p>')+['Map','Journal',...(day?['Timeline']:[]),'photo','Settings','Reset position'].map(x=>button(x==='photo'?'Photo mode':x,x)).join(''))
+ if(panel==='pause'&&!trial)body=menu('Journey paused',button('Save &amp; quit','Main menu')+(!free&&!day?button('Journey guide'):'')+soundCheck+(mobile()?'<p>Drag to look around. Push the stick to its edge to run.</p>':'<p>Click the world for mouse look · Esc releases and pauses<br>Arrow keys look around · Drag also works<br>WASD to move · Shift to run · Space to jump · E to interact · F to ride<br>V view · M map · J journal'+(day?' · T timeline':'')+'<br>P photo · H hide · Esc pause</p>')+['Map','Journal',...(day?['Timeline']:[]),'photo','Settings','Reset position'].map(x=>button(x==='photo'?'Photo mode':x,x)).join(''))
  if(panel==='pause'&&trial)body='<aside><h3>Mounted archery</h3><p>Imagined exercise · Hit two different targets.<br>Hold to draw. Release when the ring turns green.</p>'+button('Resume','Back')+button('Leave range')+button('Save &amp; quit','Main menu')+'</aside>'
  if(panel==='Settings')body=menu(panel,soundCheck+timeControl()+'<label>Follow turns<select data-k="follow"><option value="1" '+(followTurns?'selected':'')+'>On</option><option value="0" '+(!followTurns?'selected':'')+'>Off</option></select></label>'+slider('Music','music',music)+slider('Effects','sound',sound)+['Low','Medium','High','Ultra'].map((x,i)=>button((i===quality?'✧ ':'')+x,x)).join(''))
  if(panel==='Sound check')body='<aside class="soundCheck"><h3>Sound check</h3><div role="status">'+soundStatus()+'</div>'+
   '<div>'+slider('Music','music',music)+button('Play pluck','Pluck')+'</div><div>'+slider('Effects','sound',sound)+button('Play drum','Drum')+'</div><p>No sound? Check media volume, Silent Mode and Bluetooth output.</p>'+button('Back')+'</aside>'
+ if(panel==='pavilion')body=menu('Pavilion','<p>Move the ivory piece through seven rings and back. Cross when the button turns gold.</p>'+button('Chakravyuha practice','studyRanks')+button('Vishwaroop','studyStars'))
  if(panel==='Journal')body=journal(found,lore,dispatchState.stage)
  if(panel==='Map'){
-  body=atlas(landmarks,visited,free,pos,yaw,day,storyGoal(),day?undefined:riderMarker(),tracked)
+  body=atlas(landmarks,visited,free,pos,yaw,day,storyGoal(),day||free?undefined:riderMarker(),tracked)
  }
  if(panel==='Timeline'){
   const stops=Object.keys(days).map((n,i)=>
@@ -2858,12 +2938,15 @@ ui.oninput=e=>{let v=+e.target.value;switch(e.target.dataset.k){case'follow':fol
 function close(){stopReading();score.stopTest();if(beforePhoto){yaw=beforePhoto.yaw;pitch=beforePhoto.pitch;cityHour=beforePhoto.cityHour;beforePhoto=null}last="";if(panel==='photo'){cameraTools.dispose();freeze=bars=false;C.fov=C.aspect<.8?72:58;C.updateProjectionMatrix()}panel='';hidden=false;ui.innerHTML=''}
 ui.onclick=e=>{
  let a=e.target.closest('[data-a]')?.dataset.a;if(!a)return
- if(a==='Arjuna’s Vision'||mode==='vision'&&!paused)startAudio()
- if(a==='Arjuna’s Vision'){replayVision=true;sequence('vision');return}
+ if(mode==='vision'&&!paused)startAudio()
+ if(a==='studyRanks'||a==='studyStars'){enterStudy(a==='studyStars');return}
+ if(a==='studyExit'){leaveStudy();return}
+ if(a==='studyLeft'||a==='studyRight'){press(a==='studyLeft'?'arrowleft':'arrowright');return}
+ if(a==='studyStep'){crossRing();return}
  if(a==='recede'){if(!paused){flightDirection=-1}return}
  if(a==='seek-1'||a==='seek1'){if(!paused)searchRanks.head(a==='seek1'?1:-1);return}
  if(a==='fly'){if(!paused)flightDirection=flightDirection?0:1;return}
- if(a==='turnBack'){if(!paused){elapsed=96;flightDirection=0}return}
+ if(a==='turnBack'){if(studyVision&&!paused){leaveStudy();return}if(!paused){elapsed=96;flightDirection=0}return}
  if(a==='lowerBow'){press('e');return}
  if(a==='holdVision'||a==='exitVision'){press(a==='holdVision'?' ':'escape');return}
  if(panel==='talk'&&a!=='Main menu'){
@@ -2892,7 +2975,8 @@ ui.onclick=e=>{
  if(panel==='Sound check'){score.stopTest();panel=soundReturn;drawPanel();ui.querySelector('[data-a="Sound check"]')?.focus();return}
  startAudio()
  if(a==='Main menu'){if(trial)laneMode(false);stopReading();save()}
- if(a==='Enter Indraprastha'||a==='Main menu')panel='menu'
+ if(a==='Enter Indraprastha'&&readJourney()===undefined)startJourney('Free Exploration')
+ else if(a==='Enter Indraprastha'||a==='Main menu')panel='menu'
  else if(a==='Back'){if(panel==='Settings')panel=mode==='intro'?'menu':'pause';else close()}
  else if(a==='Begin Journey'||a==='Free Exploration'){
   if(readJourney()!==undefined)panel=a
@@ -2946,20 +3030,20 @@ ui.onclick=e=>{
   if(+a.slice(3)===13)startWitness()
   else go(+a.slice(3))
  }
- else if(a==='untrack'||/^track[0-6]$/.test(a)){
+ else if(a==='untrack'||/^track[0-7]$/.test(a)){
   setTrack(a==='untrack'?null:+a.slice(5))
   close();until=0;save()
   if(tracked!==null&&!day&&!west.inside&&!afloat&&!aim&&!aligning)faceRoute()
   return
  }
- else if(/^map[0-6]$/.test(a)){
+ else if(/^map[0-7]$/.test(a)){
   const i=+a.slice(3),[name]=landmarks[i]
   if(free||visited.has(name)||storyGoal()?.place===i){
    const dest=tripEnd(i)
    setTrack(null);go(0,dest.x,dest.z)
    if(i===3||i===0||i===2)yaw=-pi/2
    if(i===1&&dispatchState.stage!=='waiting'||i===6)yaw=pi/2
-   if(i===4)yaw=0
+   if(i===4||i===7)yaw=0
    nearby()
    arrive(i)
   }
@@ -3260,6 +3344,7 @@ function nearby(){
    })
    continue
   }
+  if(n==='Chakravyuha'){offer('Use the pavilion table',openTable);continue}
   if(free&&n==='Arjuna'){offer(n,watchArjuna);continue}
   offer(n,()=>{
    if(free&&n==='Nakula')mareHello=clock
@@ -3273,7 +3358,7 @@ function nearby(){
  if(dist(-29,17)>=4)leavingPool=false
  
  if(aim||bowOfferAt>=0||poolVisit&&dist(-29,17)<4.4||!leavingPool&&dist(-29,17)<min(4,closest===3.1?4:closest))offer(aim?'Leave archery':'Take the bow',toggleBow)
- if(dist(0,-30)<(closest===3.1?(pos.z< -30?3.1:5):closest))offer('Sound the conch',()=>{found.add('Panchajanya');save();sequence('conch')})
+ if(dist(0,-30)<(closest===3.1?(pos.z< -30?3.1:5):closest))offer('Sound the conch',()=>{found.add('Panchajanya');save();if(free)conch();else sequence('conch')})
  if(!solved&&dist(8.65,-12.2)<2.6){
   if(!aligning)offer('Stand on the lotus seal',()=>{pos.copy(alignPoint);pos.y=1.5;vy=0;riding=false;aligning=true;pitch=.14;yaw=0;until=0})
   else offer(aligned()?'Join the two lights':'Drag to frame the reflected lotus in the gold ring · Esc to leave',()=>{
@@ -3389,9 +3474,21 @@ R.domElement.addEventListener('pointermove',e=>{
  if(day===-1)plumeFlight.point(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight)
 })
 function press(k){
+ if(mode==='board'){
+  if(k==='escape')leaveStudy()
+  if(k==='arrowleft'||k==='a')bearing-=.13
+  if(k==='arrowright'||k==='d')bearing+=.13
+  if(k===' '||k==='e'||k==='enter')crossRing()
+  return
+ }
  if(mode==='vision'){
   if(!paused)startAudio()
-  if(!paused&&elapsed>=68&&elapsed<=95&&k==='e'){if(elapsed===95)elapsed=96;else flightDirection=flightDirection?0:1;return}
+  if(!paused&&elapsed>=68&&elapsed<=95&&k==='e'){
+   if(elapsed===95&&studyVision)leaveStudy()
+   else if(elapsed===95)elapsed=96
+   else flightDirection=flightDirection?0:1
+   return
+  }
   if(!paused&&elapsed===8&&k==='e'&&searchRanks.ready()){elapsed=33;score.play('silk',.3);return}
   if(k===' '){paused=!paused;prev=performance.now();score.haltScore(paused,false)}
   if(k==='escape')afterVision()
@@ -3432,7 +3529,7 @@ function press(k){
   if(k==='escape'||k==='enter'||k===' '){panel='menu';drawPanel()}
   return
  }
- if(mode==='intro'){if(k==='escape')close();if(k===' '||k==='enter'){panel='menu';drawPanel()}return}
+ if(mode==='intro'){if(k==='escape')close();if(k===' '||k==='enter')ui.querySelector('[data-a="Enter Indraprastha"]')?.click();return}
  if(mode!=='play'){if(k==='escape')go(1);return}
  if(panel==='memory'){
   if(['escape','e',' ','enter','t','m','p'].includes(k)){
@@ -4561,7 +4658,7 @@ function frame(now){
  let t=elapsed,html='',flash=0
  if(mode==='intro'){
  cinematic(min(11.99,t));flash=max(0,.64-t*.33)
- html='<section class="prologue">'+title+'<p>“Before the arrows darkened the sky,<br>there was a city of light.”</p>'+button('Enter Indraprastha')+'</section>'
+ html='<section class="prologue">'+title+'<p>Ride through the city, practise archery<br>or row along the Yamuna.</p>'+button('Enter Indraprastha')+'</section>'
  }else if(mode==='tour'){
  if(t>=165){track('tour_complete');sequence('intro');return}
  clock=t
@@ -4579,6 +4676,8 @@ function frame(now){
 
  else if(t>83&&t<89)html='<section><h2>Kurukshetra</h2>The Field of Dharma</section>'
  if(paused)html='<header>Space resume · R restart · Esc exit</header>'
+ }else if(mode==='board'){
+  html=studyFrame(dt)
  }else if(mode==='conch'){
  flash=0
  if(t<4)view(V(1.2-t*.28,3.8+t*.34,-26-t*.29),V(0,3.5-t*.22,-30))
@@ -4589,8 +4688,8 @@ function frame(now){
  day=t>=66&&t<98?-1:1
  const sideways=key('d')-key('a')+key('arrowright')-key('arrowleft')
  const ahead=key('w')-key('s')+key('arrowup')-key('arrowdown')
- html=(t<=8?searchRanks.explore(t,dt,sideways,ahead):chariotShot(t,C))+'<div class="bowTools">'+button(paused?'Resume':'Pause','holdVision')+button(replayVision?'Exit':'Skip','exitVision')+'</div>'
- if(t>=68&&t<=95)html+='<div class="ranksView">'+(t===68?'<span>Drag to look around</span>':'')+'<div>'+(t>69&&!flightDirection?button('Fly back','recede'):'')+(t===95?button('Return to Arjuna','turnBack'):button(flightDirection?'Hover':'Fly closer','fly'))+'</div></div>'
+ html=(t<=8?searchRanks.explore(t,dt,sideways,ahead):chariotShot(t,C))+'<div class="bowTools">'+button(paused?'Resume':'Pause','holdVision')+button(studyVision?'Leave':replayVision?'Exit':'Skip','exitVision')+'</div>'
+ if(t>=68&&t<=95)html+='<div class="ranksView">'+(t===68?'<span>Drag to look around</span>':'')+'<div>'+(t>69&&!flightDirection?button('Fly back','recede'):'')+(t===95?button(studyVision?'Back to pavilion':'Return to Arjuna','turnBack'):button(flightDirection?'Hover':'Fly closer','fly'))+'</div></div>'
  const x=key('arrowright')-key('arrowleft')+key('d')-key('a'),y=key('arrowup')-key('arrowdown')
  if(!paused&&t>8&&(x||y))plumeFlight.point(x,y)
  flash=1-smoothstep01(t/2)+smoothstep01((t-119)/2)+(t>=33?1-smoothstep01((t-33)/.8):0)
@@ -4706,7 +4805,7 @@ function frame(now){
   const cue=!charge&&clock<until&&shot===9&&missReason?missReason:!strung?(!charge?hold+' to string the bow':charge<.85?'Keep bending…':'Release to fit the string'):!charge?'Read the water · '+hold+' to raise':charge<.85?'Center the ring · Keep drawing':'Release five as it turns left'
   html='<header style="max-width:96%;font-size:clamp(10px,1.45vw,13px)">'+cue+'</header>'+(strung&&charge>=.43?'<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:23px;text-shadow:0 1px 3px #231">⊙</div>':'')+(mobile()?'':'<footer><span>E · Leave archery</span></footer>')
  }
- if(mode==='play'&&!mobile()&&!panel&&!aim&&!aligning&&day!==19)html+='<button class="pausePlay" data-a="Pause">Esc · Menu</button>'
+ if(mode==='play'&&!mobile()&&!panel&&!aim&&!aligning&&day!==19)html+='<button class="pausePlay" data-a="Pause">Esc · Menu</button>'+(!day?'<button class="pausePlay cityActivities" data-a="Map">M · Activities</button>':'')
  let touchAction=action===helpChild?null:action
  if(mobile()&&mode==='play'){
   if(score.playing()&&prompt)html+='<section>'+prompt+'</section>'
@@ -4722,7 +4821,7 @@ function frame(now){
  if(inYard()&&!trial&&!panel)html+='<div class="rankGoal reunion">'+button((mobile()?'':'E · ')+'Mounted archery','Lane')+'</div>'
  if(trial)html='<div class="laneHUD">'+trial.hud(charge,mobile())+'</div>'+(mobile()?'':'<button class="pausePlay" data-a="Pause">Esc · Menu</button>')
  if(mobile()&&mode==='tour'&&paused)html=''
- touch.update({trial,mode,panel,hidden,paused,day,riding,changing:!!transfer,inFlight:aim&&shot<(hit?2.95:volleyEnd),nearHorse:nearHorse(),aim,aligning,stargazing,afloat,action:touchAction,prompt,high})
+ touch.update({trial,mode:mode==='board'?'intro':mode,panel,hidden,paused,day,riding,changing:!!transfer,inFlight:aim&&shot<(hit?2.95:volleyEnd),nearHorse:nearHorse(),aim,aligning,stargazing,afloat,action:touchAction,prompt,high})
  const cosmic=mode==='vision'&&day===-1?(t-66)*.418:mode==='tour'&&t>=142&&t<160?t-142:-1
  const shift=mode==='conch'?t:mode==='tour'?t-78:-1
  const dark=mode==='tour'&&t>=141&&t<161
@@ -4737,6 +4836,7 @@ function frame(now){
  if(dark)flash=cosmic>=0?max(1-smoothstep01(cosmic/1.3),1-abs(cosmic-13.62)*1.22,smoothstep01((cosmic-17.26)/.74)):1-abs(t-(t<142?142:160))
  veil.style.background=mode==='vision'||dark||clock-dawn<1.45?'#060319':shift>=0&&shift<7.9?'#d28750':''
  if(!panel&&(html!==last||!ui.innerHTML&&html)){ui.innerHTML=html;last=html}else if(panel)last=''
+ if(mode==='board')ui.querySelector('[data-a="studyStep"]')?.classList.toggle('openRing',relics.gate.visible&&studyAge>=blockedUntil)
  ui.style.visibility=hidden?'hidden':'';ui.className=panel==='photo'?'shooting':'';veil.style.opacity=panel==='photo'?'0':String(flash)
  city.visible=!day;war.visible=day>0;space.visible=day===-1;sky.visible=!space.visible;sky.position.copy(C.position)
  plumeFlight.update(mode==='vision'?(t<66?t-53:t<98?13+(t-66)/2:t-69):-1,dt,visionTime)
@@ -4766,7 +4866,7 @@ function frame(now){
  const atGate=!day&&!riding&&abs(pos.z-42)<9&&abs(pos.x)<22&&framing?.travel<.34
  const closeToWall=atGate||(!day&&!riding&&framing?.marketClose)||(!day&&!riding&&dist(-23,30)<11&&framing?.travel<.37)||(!day&&pos.x< -4&&pos.z< -8&&Math.hypot(C.position.x-pos.x,C.position.z-pos.z,C.position.y-pos.y-1.65)<.77)||!day&&pos.x>3&&pos.x<23&&abs(pos.z-32.6)<4&&!riding&&framing?.travel<.39
  hero.visible=featured||trial?.wide||!trial&&!closeToWall&&mode==='play'&&panel!=='memory'&&(!first||!!climb)&&!aligning&&!aim&&day!==19&&!high;mount.visible=gallop||!!escortMounted()||(riding||!!transfer)&&mode==='play';stableHorse.visible=!mount.visible
- gardenTime(clock);if(!day){riverTime(clock,delta);courtTime(clock);relics(C,clock,found.has('Celestial observatory'))}
+ gardenTime(clock);if(!day){riverTime(clock,delta);courtTime(clock);relics.update(C,clock,found.has('Celestial observatory'),mode==='board')}
  for(const speaker of court.values()){
   const {role,home,original,greeted}=speaker
   const look=role.userData.regard
@@ -5071,7 +5171,7 @@ function frame(now){
   cameraTools.render(S,C,bars)
   if(supported&&!cameraTools.supported)drawPanel()
  }else if(panel==='Map'&&!day){
-  const overhead=survey(ui.querySelector('.worldMap')!,landmarks,pos,yaw,riderMarker(),delta,i=>afloat||west.inside?[]:streetPath(pos,tripEnd(i),streetBlocked))
+  const overhead=survey(ui.querySelector('.worldMap')!,landmarks,pos,yaw,free?undefined:riderMarker(),delta,i=>afloat||west.inside?[]:streetPath(pos,tripEnd(i),streetBlocked))
   S.fog.density=.0024
   R.render(S,overhead)
  }else if(lookingBack){

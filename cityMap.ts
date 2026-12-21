@@ -9,7 +9,8 @@ const activities=[
  ['Royal Ghats','Row on the Yamuna','M2 13H22L18 18H6ZM12 13V2L20 10H12M2 21Q5 19 9 21T16 21T22 21'],
  ['Archery','Shoot the reflected fish','M4 3Q20 5 21 20L4 3ZM3 21L21 3M15 3H21V9'],
  ['Maya Sabha','Cross the crystal bridge','M2 20H22M4 17V11H20V17M9 17V11M15 17V11M6 9Q6 5 12 3Q18 5 18 9ZM12 3V1'],
- ['Stables','Ride the mare · Mounted archery','M4 21Q4 12 10 9L8 3L13 5L16 2L16 7L22 15L19 18L13 15L12 21M15 10H16M4 13L3 8L6 5']
+ ['Stables','Ride the mare · Mounted archery','M4 21Q4 12 10 9L8 3L13 5L16 2L16 7L22 15L19 18L13 15L12 21M15 10H16M4 13L3 8L6 5'],
+ ['Pavilion','Vishwaroop · Chakravyuha practice','M12 2a10 10 0 1 0 10 10M12 6a6 6 0 1 0 6 6M12 10a2 2 0 1 0 2 2M12 12L21 3']
 ]
 // These are short descriptions of the text, not quotations or location claims.
 const passages=[
@@ -19,11 +20,12 @@ const passages=[
  'Ādi 1.199.45–46 · Lotus ponds draw waterbirds. The boat route is imagined.',
  'The reflected shot here is an imagined training exercise.',
  'Sabhā 2.3.23–32 · Visitors mistake the clear, jewel-lined pool for land.',
- 'The stable and Nakula’s lesson are imagined for this journey.'
+ 'The stable and Nakula’s lesson are imagined for this journey.',
+ 'An imagined pavilion with a moving strategy board and a celestial vision.'
 ]
 const icon=i=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${activities[i][2]}"/></svg>`
 export function cityMap(places,visited,free,pos,task,rider,tracked,plan){
- const selected=tracked??task?.place??(rider?.stage==='waiting'?1:6)
+ const selected=tracked??task?.place??(free?7:rider?.stage==='waiting'?1:6)
  const pins=activities.map(([name],i)=>`<button class="site" data-site="${i}" aria-label="${name}" aria-pressed="${selected===i}">${icon(i)}<span>${name}</span></button>`).join('')
  const choices=activities.map(([name,activity],i)=>{
   const story=task?.place===i
@@ -121,7 +123,7 @@ export function survey(map:HTMLElement,places,pos,yaw,rider,dt,path){
  const pins:number[][]=[]
  for(let i=0;i<places.length;i++){
   const [,px,pz]=places[i]
-  const p=project(px,pz,[6,0,0,0,1,7,1][i])
+  const p=project(px,pz,[6,0,0,0,1,7,1,4][i])
   if(i===4)p[1]-=short||chart?15:14
   if(i===6)p[0]-=short||chart?19:12
   if(i===0)p[0]+=45
@@ -140,9 +142,9 @@ export function survey(map:HTMLElement,places,pos,yaw,rider,dt,path){
   pins.push(p)
   locate(sites[i] as HTMLElement,p)
  }
- const you=sites[7] as HTMLElement
+ const you=sites[places.length] as HTMLElement
  locate(you,player)
  you.style.transform='translate(-50%,-50%) rotate('+(-yaw)+'rad)'
- if(rider)locate(sites[8] as HTMLElement,project(rider.x,rider.z,2))
+ if(rider)locate(sites[places.length+1] as HTMLElement,project(rider.x,rider.z,2))
  return camera
 }

@@ -200,3 +200,13 @@ button.gap{min-height:44px;font:14px Georgia;letter-spacing:.06em;margin:0;text-
 .ranksView span{display:inline-block;margin-bottom:9px;background:#170d0880;padding:5px 12px}
 .ranksView div{display:flex;justify-content:center;gap:6px}
 .ranksView button{width:auto;min-height:46px;padding:0 14px;pointer-events:auto}
+
+.pausePlay.cityActivities{left:20px;right:auto}
+.boardTools button{min-width:46px}
+@media (min-aspect-ratio: 5/4){
+ .ranksView.boardTools{left:auto;right:1.5vw;width:22vw;bottom:32%}
+ .boardTools div{flex-wrap:wrap}
+ .boardTools button{padding:0 7px}
+ .boardTools button[data-a="studyStep"]{order:-1;flex-basis:100%}
+}
+.boardTools button.openRing{background:#ffda86;color:#271500;border-color:#fff0ae;box-shadow:0 0 14px #ffc24e80}
