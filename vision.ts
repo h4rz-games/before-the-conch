@@ -1,3 +1,4 @@
+import {innerSky} from './infinity'
 import * as T from 'three'
 
 const {PI,sin,cos,abs,min,max}=Math,tau=2*PI
@@ -120,10 +121,10 @@ export function vision(space,camera,source){
  }
  geom.computeVertexNormals()
  const form=new T.Mesh(geom,new T.ShaderMaterial({
-  side:T.DoubleSide,vertexColors:true,
+  side:T.DoubleSide,vertexColors:true,uniforms:{veil:{value:0},cosmos:{value:null}},
   vertexShader:`varying vec3 c,n;varying vec3 pos;
   void main(){pos=position;c=color.rgb;n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec3 c,n,pos;
+  fragmentShader:`uniform sampler2D cosmos;uniform float veil;varying vec3 c,n,pos;
   void main(){
    vec3 N=normalize(n);
    float rim=pow(1.-abs(N.z),2.2);
@@ -137,6 +138,12 @@ export function vision(space,camera,source){
    vec3 col=tone*(.23+.64*key)+pow(rim,.57)*vec3(1.,.72,.21);
    if(pos.y<1.54)col+=vec3(.1,.08,.04)*rays;
    if(pos.y>1.735&&c.r>.4)col+=vec3(.52,.4,.14);
+   if(veil>0.){
+    vec2 uv=(pos.xy-vec2(0.,1.29))*1.38+.5;
+    vec2 tile=fract(uv);
+    vec3 light=texture2D(cosmos,tile).rgb*(1.-smoothstep(.37,.5,length(tile-.5)));
+    col=mix(col,vec3(.025,.013,.11)+light*1.65+vec3(.22,.37,.85)*rim,veil);
+   }
    gl_FragColor=vec4(col,1.);
   }`
  }))
@@ -336,12 +343,47 @@ export function vision(space,camera,source){
  heart.position.y=1.29;heart.position.z=.236
  const feather=panel(camera,painting(768,featherArt),.88,-1.66)
  feather.renderOrder=5
- function update(t,motion=t){
+ form.material.uniforms.cosmos.value=spiral
+ const figure=painting(256,g=>{
+  glow(g,0,-.3,.66,'#ffdf8755')
+  g.strokeStyle='#fff1bc';g.lineWidth=.025
+  for(const r of [.29,.34]){
+   g.beginPath();g.arc(0,-.32,r,0,tau);g.stroke()
+  }
+  g.fillStyle='#fff6c6'
+  g.beginPath();g.ellipse(0,-.32,.11,.145,0,0,tau);g.fill()
+  g.lineCap='round'
+  for(const side of [-1,1]){
+   g.scale(side,1)
+   g.beginPath();g.moveTo(0,-.76);g.lineTo(.14,-.42);g.lineTo(0,-.44);g.fill()
+   g.beginPath();g.moveTo(0,-.2);g.lineTo(.2,-.12);g.lineTo(.11,.16);g.lineTo(.31,.6);g.lineTo(0,.48);g.fill()
+   for(const j of [-1,0,1]){
+    g.lineWidth=.055;g.beginPath();g.moveTo(.14,-.08)
+    g.lineTo(.38,j*.2-.08);g.lineTo(.55,j*.38-.15);g.stroke()
+    glow(g,.55,j*.38-.15,.17,'#fff8aaff')
+   }
+   g.scale(side,1)
+  }
+  glow(g,0,.56,.41,'#ffe8a488')
+ })
+ let inside:ReturnType<typeof innerSky>
+
+ function update(t,motion=t,journey=-1){
+  form.material.uniforms.veil.value=.87*smooth(journey,44,54)
+  if(journey>=55&&!inside)inside=innerSky(space.parent,camera,spiral,panorama,jewels,figure)
+  inside?.(journey)
+  if(journey>=55){space.visible=false;feather.visible=false;return}
   feather.visible=t>=13.42&&t<18
   if(t<0)return
   const u=smooth(t,0,11.75)
   camera.position.set(4.2*sin(t*.64)*(1-u),2.7*cos(t*.4)*(1-u),108-98*(1-(1-u)**1.31))
   camera.lookAt(0,.12+u*.42,-12)
+  if(journey>29){
+   const near=smooth(journey,29,45),through=smooth(journey,45,55)
+   const y=.54+near*4.72-through*3.16
+   camera.position.set(0,y,10-17.95*near-1.98*through)
+   camera.lookAt(0,y,-12)
+  }
   nebula.rotation.z=-.76+motion*.008;gold.rotation.z=motion*.028;aura.rotation.z=-motion*.031
   for(const [i,planet] of planets.entries())planet.rotation.y=motion*(.047+.012*i)
   form.position.y=-8.22+sin(motion*1.1)*.08

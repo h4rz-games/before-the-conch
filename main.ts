@@ -2693,7 +2693,7 @@ function reportHome(){
  talk('Draupadi',thanks+' You both reached the blue standard. Take the boat at the Royal Ghats, courier.',
   ['Show the way to the boat',()=>{setTrack(3);faceRoute();save()}],['Stay in the hall',leaveTalk])
 }
-let studyVision=false
+let studyVision=false,skyTime=0
 let skyYaw=0,skyPitch=0
 function centreSky(){skyYaw=skyPitch=0}
 function openTable(){
@@ -2703,7 +2703,7 @@ function enterStudy(stars:boolean){
  startAudio();close();save();releaseLook();keys.clear()
  studyVision=stars;paused=false;prev=performance.now()
  if(stars){
-  centreSky();mode='vision';day=-1;elapsed=68;flightDirection=0;visionTime=0
+  centreSky();skyTime=0;mode='vision';day=-1;elapsed=68;flightDirection=1;visionTime=0
  }else{
   mode='drill';day=13;restartDrill()
  }
@@ -3117,6 +3117,8 @@ ui.onclick=e=>{
  if(a==='studyExit'){leaveStudy();return}
  if(a==='retryDrill'){restartDrill();return}
  if(a==='centreSky'){centreSky();return}
+ if(a==='forwardSky'&&studyVision){if(!paused)flightDirection=5;return}
+ if(a==='recede'&&studyVision){if(!paused)flightDirection=-5;return}
  if(a==='recede'){if(!paused){flightDirection=-1}return}
  if(a==='seek-1'||a==='seek1'){if(!paused)searchRanks.head(a==='seek1'?1:-1);return}
  if(a==='fly'){if(!paused)flightDirection=flightDirection?0:1;return}
@@ -3654,7 +3656,7 @@ R.domElement.addEventListener('pointermove',e=>{
 R.domElement.addEventListener('wheel',e=>{
  if(!studyVision||paused)return
  e.preventDefault();flightDirection=0
- elapsed=T.MathUtils.clamp(elapsed-e.deltaY*.014,68,95)
+ skyTime=T.MathUtils.clamp(skyTime-e.deltaY*.035,0,164.9)
 },{passive:false})
 function press(k){
  if(mode==='drill'){
@@ -3665,7 +3667,7 @@ function press(k){
  if(mode==='vision'){
   if(!paused)startAudio()
   if(!paused&&elapsed>=68&&elapsed<=95&&k==='e'){
-   if(elapsed===95&&studyVision)leaveStudy()
+   if(studyVision)flightDirection=flightDirection?0:1
    else if(elapsed===95)elapsed=96
    else flightDirection=flightDirection?0:1
    return
@@ -4817,12 +4819,21 @@ function frame(now){
  // The skipped intervals separate shots and never play their sound cues.
  if(mode==='vision'){
   if(old>=66&&old<98)visionTime+=dt
-  if(old<=8)elapsed=min(elapsed,8)
-  if(old>=68&&old<=95){
+  if(studyVision){
+   const travel=key('s')?-5:key('w')?5:flightDirection
+   skyTime=max(0,skyTime+travel*(paused?0:delta))
+   if(skyTime>=165){
+    leaveStudy();go(0,23.7,8);yaw=-pi/2;dawn=clock;save();return
+   }
+   if(!skyTime&&flightDirection<0)flightDirection=0
+   elapsed=68+min(26.9,skyTime*.92)
+   if(skyTime>144){skyYaw*=Math.exp(-dt*2);skyPitch*=Math.exp(-dt*2)}
+  }else if(old<=8)elapsed=min(elapsed,8)
+  if(!studyVision&&old>=68&&old<=95){
    const direction=key('s')?-1:key('w')?1:flightDirection
    elapsed=T.MathUtils.clamp(old+direction*dt*2.6,68,95)
    if(elapsed===95||elapsed===68)flightDirection=0
-  }else if(old<68&&elapsed>=68)elapsed=68
+  }else if(!studyVision&&old<68&&elapsed>=68)elapsed=68
   if(elapsed>=42&&old<42)elapsed=60
  }
  if(!freeze)clock+=dt
@@ -4870,12 +4881,15 @@ function frame(now){
  const sideways=key('d')-key('a')+key('arrowright')-key('arrowleft')
  const ahead=key('w')-key('s')+key('arrowup')-key('arrowdown')
  html=(studyVision?'':t<=8?searchRanks.explore(t,dt,sideways,ahead):chariotShot(t,C))+'<div class="bowTools">'+(studyVision?button('Centre','centreSky'):'')+button(paused?'Resume':'Pause','holdVision')+button(studyVision?'Leave':replayVision?'Exit':'Skip','exitVision')+'</div>'
- if(t>=68&&t<=95)html+='<div class="ranksView">'+(t===68?'<span>Drag to look around'+(studyVision&&!mobile()?' · Scroll to fly':'')+'</span>':'')+'<div>'+(t>69&&!flightDirection?button('Fly back','recede'):'')+(t===95?button(studyVision?'Back to pavilion':'Return to Arjuna','turnBack'):button(flightDirection?'Hover':'Fly closer','fly'))+'</div></div>'
+ if(studyVision){
+  html+='<div class="ranksView">'+(skyTime<4?'<span>Drag to look around</span>':'')+'<div>'+button('Back','recede')+button(flightDirection?'Hover':'Fly','fly')+button('Forward','forwardSky')+'</div></div>'
+  flash=max(0,1-abs(skyTime-55)/1.4,smoothstep01((skyTime-162)/3))
+ }else if(t>=68&&t<=95)html+='<div class="ranksView">'+(t===68?'<span>Drag to look around'+(studyVision&&!mobile()?' · Scroll to fly':'')+'</span>':'')+'<div>'+(t>69&&!flightDirection?button('Fly back','recede'):'')+(t===95?button(studyVision?'Back to pavilion':'Return to Arjuna','turnBack'):button(flightDirection?'Hover':'Fly closer','fly'))+'</div></div>'
  const x=key('arrowright')-key('arrowleft')+key('d')-key('a'),y=key('arrowup')-key('arrowdown')
  if(studyVision){
   skyYaw-=dt*x*1.65;skyPitch=T.MathUtils.clamp(skyPitch+y*dt,-1.45,1.45)
  }else if(!paused&&t>8&&(x||y))plumeFlight.point(x,y)
- flash=1-smoothstep01(t/2)+smoothstep01((t-119)/2)+(t>=33?1-smoothstep01((t-33)/.8):0)
+ if(!studyVision)flash=1-smoothstep01(t/2)+smoothstep01((t-119)/2)+(t>=33?1-smoothstep01((t-33)/.8):0)
  }else{
  advanceShot(dt)
  if(!panel&&aim&&hit&&shot>=2.95&&shot<9&&lessonShot){
@@ -5023,7 +5037,7 @@ function frame(now){
  ui.style.visibility=hidden?'hidden':'';ui.className=panel==='photo'?'shooting':'';veil.style.opacity=panel==='photo'?'0':String(flash)
  city.visible=!day;war.visible=day>0;space.visible=day===-1;sky.visible=!space.visible;sky.position.copy(C.position)
  plumeFlight.update(!studyVision&&mode==='vision'?(t<66?t-53:t<98?13+(t-66)/2:t-69):-1,dt,visionTime)
- divine(cosmic,mode==='vision'?visionTime:cosmic)
+ divine(cosmic,mode==='vision'?visionTime:cosmic,studyVision?skyTime:-1)
  if(mode==='vision'&&day===-1){
   if(studyVision){
    C.rotateY(skyYaw);C.rotateX(skyPitch)
@@ -5322,7 +5336,7 @@ function frame(now){
  }
  const musicPos=mode==='drill'?hero.position:mode==='tour'||mode==='intro'?C.position:pos
  score.frame({day,height:C.position.y,frozen:freeze,x:musicPos.x,z:musicPos.z,yaw:mode==='play'?yaw:C.rotation.y,mode:mode==='drill'?'play':mode,t,halt:paused||mode==='drill'&&turnTime>.28||day===1&&panel==='talk'||!!panel&&!['Settings','Sound check','photo','menu','memory','talk'].includes(panel)})
- if(mode==='vision'&&!paused)for(const [at,...note] of bowCues)if(old<at&&t>=at&&t-at<1)score.play(...note)
+ if(mode==='vision'&&!studyVision&&!paused)for(const [at,...note] of bowCues)if(old<at&&t>=at&&t-at<1)score.play(...note)
  if(!day){
   // Hold the last complete pose while the score continues on its own clock.
   if(!freeze)players.update(score.movement())
