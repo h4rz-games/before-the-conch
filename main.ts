@@ -18,7 +18,7 @@ import {photoLens} from './photo'
 import {fishWake} from './fish'
 import {westMirror} from './west'
 import {palaceFinishes,footings} from './palace'
-import {reserves,lastFile,extraFiles,nextOpening,direction,turns as rankTurns,tracks,rotateRanks,ringsCleared,threadGap,birdView,marker,radius as rankRadius,start as rankStart,span as rankSpan,spacing as rankStep} from './formation'
+import {opening,reserves,lastFile,extraFiles,nextOpening,direction,turns as rankTurns,tracks,rotateRanks,ringsCleared,threadGap,birdView,marker,radius as rankRadius,start as rankStart,span as rankSpan,spacing as rankStep} from './formation'
 import {flowerCart} from './flowers'
 import {ensemble} from './ensemble'
 import {finish,streetShadows} from './bazaar'
@@ -1398,6 +1398,29 @@ for(let i=0;i<19;i++){
  b(x,1.34,z,.16,.27,.046,red,a)
  o(x,.02,z,.065,.15,.065,gold)
 }
+const vanguard=group(mandala)
+vanguard.visible=false
+const captains=Array.from({length:6},()=>{
+ const g=group(vanguard)
+ actor(g,0,0,0,'guard',0xa62020,gold,1.14)
+ root=g
+ o(0,1.12,.34,.55,.55,.1,ink)
+ ring(0,1.12,.43,.51,.51,.3,gold)
+ o(0,1.12,.45,.16,.16,.09,gold)
+ pole(.45,0,0,2.95,red)
+ return g
+})
+const outrider=group(vanguard)
+const gallop=ridingHorse(outrider,vanguard,j=>score.play('hoof',.31,j%2?.84:1))
+const lancer=actor(outrider,0,.726,0,'prince',red,gold,1.05,pi)
+fitReins(lancer);lancer.userData.reinGrip.visible=true
+const companions=[-1,1].map(side=>actor(vanguard,0,0,0,'guard',blue,gold,1,pi))
+const sweep=group(vanguard)
+root=sweep
+for(let i=0;i<12;i++){
+ const a=(i-5.5)*.14
+ b(1.23*sin(a),1,1.23*cos(a),.21,.07,.11,i<5?gold:ivory,a)
+}
 root=mandala
 for(const r of [1.15,4.61,5.08])ring(0,.023,0,r,r,.15,0xe8a350,0,0,pi/2)
 for(let i=0;i<24;i++){
@@ -2686,12 +2709,12 @@ function enterStudy(stars:boolean){
  }
 }
 function leaveStudy(){
- arrowZone.visible=false;drillTouches.clear();stride=0;studyVision=false;paused=false;mode='play';day=0;elapsed=8;prev=performance.now()
+ vanguard.visible=false;arrowZone.visible=false;drillTouches.clear();stride=0;studyVision=false;paused=false;mode='play';day=0;elapsed=8;prev=performance.now()
  keys.clear();score.haltScore(false,false);score.silence();nearby();save()
 }
 // The drill moves the hero separately so the city save stays at the pavilion.
 const drillTouches=new Map<number,string>()
-const bestKey='conch.drill.siege.best'
+const bestKey='conch.drill.command.best'
 let nextVolley=0,fall=0
 let best=0
 try{best=Number(sessionStorage.getItem(bestKey))||0}catch{}
@@ -2700,6 +2723,8 @@ let angle=0,drillRadius=50
 function restartDrill(){
  keys.clear();drillTouches.clear()
  angle=rankCount=points=stun=turnTime=0;drillRadius=50;seconds=60;shield=3
+ vanguard.visible=true;strikeTime=0;strikeHeld=false;commandRank=-1
+ for(let i=0;i<6;i++)drillPhase[i]=Math.random()*pi/3
  nextVolley=3;fall=0;arrowZone.visible=false
  outward=running=false;result=''
 }
@@ -2721,7 +2746,63 @@ ui.addEventListener('pointerdown',e=>{
 })
 for(const event of ['pointerup','pointercancel','lostpointercapture'])ui.addEventListener(event,e=>drillTouches.delete(e.pointerId))
 window.addEventListener('blur',()=>drillTouches.clear())
-let drillCue=''
+let drillCue='',strikeTime=0,commandRank=-1,commit=0,offsetGuard=0
+const drillPhase=new Float64Array(7)
+let strikeHeld=false,guardNear=false,intercept=0,stagger=0
+function challenge(dt:number,side:number,drive:number){
+ const i=outward?7-rankCount:6-rankCount
+ const sign=outward?-1:1
+ strikeTime=max(0,strikeTime-dt)
+ const held=!!key(' ')||Array.from(drillTouches.values()).includes('strike')
+ const swing=held&&!strikeHeld&&!strikeTime&&!stun&&!turnTime
+ strikeHeld=held
+ if(swing){strikeTime=1.45;score.play('silk',.6,1.4)}
+ sweep.visible=strikeTime>1.12
+ sweep.position.copy(hero.position);sweep.rotation.y=angle+(outward?0:pi)+(strikeTime-1.28)*7
+ companions.forEach((ally,j)=>{
+  ally.visible=!outward&&rankCount<3-j
+  ally.position.set((j?1:-1)*1.26,0,1.32).applyAxisAngle(V(0,1,0),angle).add(hero.position)
+  ally.rotation.y=angle+pi;ally.userData.pace=(drive||side) ? .9 : 0
+ })
+ guardNear=false
+ for(const g of captains)g.visible=i>=0&&i<=6&&!turnTime
+ outrider.visible=(i===4||i===5)&&!turnTime
+ if(!outrider.visible)gallop(0,false,clock,0,false)
+ if(i<0||i>6||turnTime)return false
+ const mid=rankRadius(i),lane=opening(i,angle,rings)
+ const distance=sign*(drillRadius-mid)
+ const across=(angle-lane.nearest)*mid
+ if(commandRank!==i){commandRank=i;commit=stagger=0;offsetGuard=intercept=0}
+ commit=max(0,commit-dt);stagger=max(0,stagger-dt)
+ // Commit to the runner's shoulder. Reversing after the lunge exposes the other side.
+ if(!commit&&distance<4.25&&abs(across)<mid*lane.half+1.35&&side){
+  intercept=sign*side*(mid*lane.half+.65)
+  commit=outward?.94:1.18
+ }
+ if(!commit)intercept=0
+ if(swing&&distance<4.55&&abs(across-offsetGuard)<2.35){
+  intercept=(across>offsetGuard?-1:1)*(mid*lane.half+.68)
+  commit=1.24;stagger=.52;score.play('bronze',.45,.95)
+ }
+ const shift=T.MathUtils.clamp(intercept-offsetGuard,-dt*15,dt*15)
+ offsetGuard+=shift
+ for(let j=0;j<6;j++){
+  const g=captains[j],a=lane.nearest+j*pi/3+(j?0:offsetGuard/mid)
+  g.position.set(mid*sin(a),0,mid*cos(a))
+  g.rotation.y=a+(outward?pi:0)
+  g.rotation.z=j?0:commit*.19
+ }
+ if(outrider.visible){
+  const lead=captains[0]
+  lead.visible=false
+  outrider.position.copy(lead.position)
+  outrider.rotation.y=lead.rotation.y+pi+(commit?Math.sign(intercept)*sign*1.32:0)
+  lancer.position.y=.726+gallop(abs(shift)+dt*1.8,!!commit,clock,dt,true)
+ }
+ guardNear=!stagger&&distance<4.55&&abs(across-offsetGuard)<1.18
+ return distance<1.57&&distance>0&&guardNear
+}
+
 function loseShield(){
  stun=.78;shield--;points=max(0,points-75)
  score.play('drum',.62,.61);score.play('bronze',.43,.75)
@@ -2753,6 +2834,7 @@ function drillFrame(dt:number){
  const advance=held('w','arrowup')
  if(side||advance)running=true
  const runner=hero.position
+ if(!running){runner.set(0,0,drillRadius);challenge(0,0,0)}
  if(!result&&running){
   seconds=max(0,seconds-dt)
   stun=max(0,stun-dt);turnTime=max(0,turnTime-dt)
@@ -2763,7 +2845,12 @@ function drillFrame(dt:number){
   drillRadius-=sign*drive*dt*10
   runner.set(drillRadius*sin(angle),0,drillRadius*cos(angle))
   stride=(drive||lateral) ? .91 : 0;phase+=dt*stride*16
-  if(threadGap(runner,rings,rankCount)){
+  const blockedByGuard=challenge(dt,lateral,drive)
+  if(blockedByGuard||threadGap(runner,rings,rankCount)){
+   if(blockedByGuard){
+    const r=rankRadius(commandRank)+sign*2.96
+    runner.set(r*sin(angle),0,r*cos(angle))
+   }
    drillRadius=Math.hypot(runner.x,runner.z)
    loseShield()
   }
@@ -2774,7 +2861,7 @@ function drillFrame(dt:number){
    score.play('drum',.44,1.2);score.play('horn',.14,outward?1.28:1)
   }
   if(!outward&&drillRadius<=5){
-   outward=true;turnTime=1.15;score.play('shell',.42)
+   outward=true;turnTime=2.2;score.silence()
   }
   if(outward&&!rankCount){
    points+=Math.ceil(seconds)*10+shield*100
@@ -2782,20 +2869,22 @@ function drillFrame(dt:number){
   }else if(!shield||!seconds)finishDrill(shield?'Time expired':'Surrounded')
  }
  runner.set(drillRadius*sin(angle),0,drillRadius*cos(angle))
- const facing=angle+(outward?pi*smoothstep01(turnTime/1.15):pi)
+ const facing=angle+(outward?pi*smoothstep01(turnTime/2.2):pi)
  hero.rotation.y=facing
  const forward=V(sin(facing),0,cos(facing))
  const eye=runner.clone().addScaledVector(forward,-4.2)
  eye.y=6.85+.23*stun*sin(71*clock)
  view(eye,runner.clone().addScaledVector(forward,1.85))
  if(result)return '<aside><h3>'+result+'</h3><p>'+points+' points · Session best '+best+'</p>'+button('Retry','retryDrill')+button('Pavilion','studyExit')+'</aside>'
- drillCue=turnTime?'Break out':stun?'Hit':fall>0?'Volley · Move!':rankCount===7&&!outward?'Reach the centre':outward?'Escape':'Find a breach'
+ drillCue=turnTime?'Break out':stun?'Hit':fall>0?'Volley · Move!':guardNear?'Shield wall':rankCount===7&&!outward?'Reach the centre':outward?'Escape':'Find a breach'
  return '<div class="drill"><div class="tally"></div>'+button('Leave','studyExit')+
- '<div class="bearing"></div><div class="steer"><button data-run="a">←</button><button data-run="d">→</button></div><button data-run="w">'+(mobile()?'Advance':'W · Advance')+'</button></div>'
+ '<div class="bearing"></div><div class="steer"><button data-run="a">←</button><button data-run="d">→</button></div><button data-run="strike">Strike</button><button data-run="w">'+(mobile()?'Advance':'W · Advance')+'</button></div>'
 }
 function drillHUD(){
  const tally=ui.querySelector('.tally')
  if(!tally)return
+ const blade=ui.querySelector('[data-run="strike"]')
+ blade.textContent=strikeTime?'Recovery':mobile()?'Strike':'Space · Strike'
  tally.textContent=(outward?'Out '+(7-rankCount):'In '+rankCount)+'/7 · '+Math.ceil(seconds)+'s · '+points+' pts · Best '+best
  ui.querySelector('.bearing').textContent='◆'.repeat(shield)+'  '+drillCue
 }
@@ -2997,7 +3086,7 @@ function drawPanel(){
  if(panel==='Settings')body=menu(panel,soundCheck+timeControl()+'<label>Follow turns<select data-k="follow"><option value="1" '+(followTurns?'selected':'')+'>On</option><option value="0" '+(!followTurns?'selected':'')+'>Off</option></select></label>'+slider('Music','music',music)+slider('Effects','sound',sound)+['Low','Medium','High','Ultra'].map((x,i)=>button((i===quality?'✧ ':'')+x,x)).join(''))
  if(panel==='Sound check')body='<aside class="soundCheck"><h3>Sound check</h3><div role="status">'+soundStatus()+'</div>'+
   '<div>'+slider('Music','music',music)+button('Play pluck','Pluck')+'</div><div>'+slider('Effects','sound',sound)+button('Play drum','Drum')+'</div><p>No sound? Check media volume, Silent Mode and Bluetooth output.</p>'+button('Back')+'</aside>'
- if(panel==='pavilion')body=menu('Pavilion','<p>Seven ranks in and out. Dodge red circles. Three hits or 60 seconds end the drill. Hold '+(mobile()?'the arrows':'A / D')+' to steer and '+(mobile()?'Advance':'W')+' to run.</p>'+button('Chakravyuha practice','studyRanks')+button('Vishwaroop','studyStars'))
+ if(panel==='pavilion')body=menu('Pavilion','<p>Feint past shields or strike up close. Dodge red circles. Three hits or 60 seconds end the drill. Hold '+(mobile()?'the arrows':'A / D')+' to steer and '+(mobile()?'Advance':'W')+' to run.</p>'+button('Chakravyuha practice','studyRanks')+button('Vishwaroop','studyStars'))
  if(panel==='Journal')body=journal(found,lore,dispatchState.stage)
  if(panel==='Map'){
   body=atlas(landmarks,visited,free,pos,yaw,day,storyGoal(),day||free?undefined:riderMarker(),tracked)
@@ -4737,7 +4826,7 @@ function frame(now){
   if(elapsed>=42&&old<42)elapsed=60
  }
  if(!freeze)clock+=dt
- rotateRanks(rings,mode==='tour'?elapsed:clock,dt,mode==='drill'?outward:mode==='play'&&day===13&&(journey.returning||!!crossingStage))
+ rotateRanks(rings,mode==='tour'?elapsed:clock,dt,mode==='drill'?outward:mode==='play'&&day===13&&(journey.returning||!!crossingStage),mode==='drill'?drillPhase:undefined)
  if(mode==='play'&&Math.floor(elapsed/5)!==Math.floor(old/5))save()
  // Shift the palace left without turning the camera or tilting the skyline.
  const sideTitle=mode==='intro'&&mobile()&&shortLandscape.matches
@@ -5232,7 +5321,7 @@ function frame(now){
   if(status&&status.textContent!==text)status.textContent=text
  }
  const musicPos=mode==='drill'?hero.position:mode==='tour'||mode==='intro'?C.position:pos
- score.frame({day,height:C.position.y,frozen:freeze,x:musicPos.x,z:musicPos.z,yaw:mode==='play'?yaw:C.rotation.y,mode:mode==='drill'?'play':mode,t,halt:paused||day===1&&panel==='talk'||!!panel&&!['Settings','Sound check','photo','menu','memory','talk'].includes(panel)})
+ score.frame({day,height:C.position.y,frozen:freeze,x:musicPos.x,z:musicPos.z,yaw:mode==='play'?yaw:C.rotation.y,mode:mode==='drill'?'play':mode,t,halt:paused||mode==='drill'&&turnTime>.28||day===1&&panel==='talk'||!!panel&&!['Settings','Sound check','photo','menu','memory','talk'].includes(panel)})
  if(mode==='vision'&&!paused)for(const [at,...note] of bowCues)if(old<at&&t>=at&&t-at<1)score.play(...note)
  if(!day){
   // Hold the last complete pose while the score continues on its own clock.

@@ -215,3 +215,4 @@ button.gap{min-height:44px;font:14px Georgia;letter-spacing:.06em;margin:0;text-
 .drill [data-run]{border-radius:30px;min-width:60px;height:56px;font-size:15px}
 .drill [data-run]:active{background:#985123}
 @media(max-width:460px){.drill .tally{font-size:12px;padding:8px 5px;left:5px}.drill button{padding:9px}.drill .steer{left:0}}
+.drill [data-run=strike]{position:absolute;right:3vw;bottom:calc(var(--edge) + 62px);background:#762c1be6}

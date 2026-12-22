@@ -21,7 +21,7 @@ export function ringsCleared(r,previous=0){
 export const reserves=[0,0,1,2,3,5,6]
 export const lastFile=i=>Math.floor(span*radius(i)/spacing)
 export const extraFiles={value:false}
-function opening(i,angle,rings){
+export function opening(i,angle,rings){
  const mid=radius(i)
  const width=(lastFile(i)+(extraFiles.value?reserves[i]:0))*spacing/mid
  const center=rings[i].rotation.y+start+(width-sector)/2
@@ -79,7 +79,7 @@ export const direction=i=>i%2?1:-1
 export const turns=new Float32Array(7)
 const offset=new Float64Array(7)
 const velocity=new Float64Array(7)
-export function rotateRanks(rings,time,dt=0,returning=false){
+export function rotateRanks(rings,time,dt=0,returning=false,phase?:Float64Array){
  extraFiles.value=returning
  rings.forEach((g,i)=>{
   const rate=direction(i)*(.09-i*.007)
@@ -89,7 +89,7 @@ export function rotateRanks(rings,time,dt=0,returning=false){
   if(returning)offset[i]+=dt*rate*surge
   else offset[i]=0
   velocity[i]=rate*(1+surge)
-  g.rotation.y=time*rate+offset[i]
+  g.rotation.y=time*rate+offset[i]+(phase?.[i]??0)
   if(g.userData.reserve){
    g.userData.reserve.rotation.y=g.rotation.y
    g.userData.reserve.visible=returning
