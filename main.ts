@@ -1386,6 +1386,18 @@ for(let i=0;i<140;i++){
 const breachScene=breach(war,group,put,g=>root=g,pole,(...args)=>score.play(...args))
 let witnessing=false
 // A wheel drawn in ochre marks the safe centre from ground level.
+// A warning circle stays on the ground where the archers first aimed.
+const arrowZone=group(mandala),rain=group(arrowZone)
+arrowZone.visible=false
+const warning=new T.Mesh(new T.RingGeometry(2.18,2.36,64),new T.MeshBasicMaterial({color:0xff3814,side:T.DoubleSide}))
+warning.rotation.x=-pi/2;warning.position.y=.06;arrowZone.add(warning)
+root=rain
+for(let i=0;i<19;i++){
+ const a=i*2.4,r=.5*Math.sqrt(i),x=r*sin(a),z=r*cos(a)
+ c(x,.72,z,.031,1.46,.031,0x351819)
+ b(x,1.34,z,.16,.27,.046,red,a)
+ o(x,.02,z,.065,.15,.065,gold)
+}
 root=mandala
 for(const r of [1.15,4.61,5.08])ring(0,.023,0,r,r,.15,0xe8a350,0,0,pi/2)
 for(let i=0;i<24;i++){
@@ -2674,23 +2686,25 @@ function enterStudy(stars:boolean){
  }
 }
 function leaveStudy(){
- drillTouches.clear();stride=0;studyVision=false;paused=false;mode='play';day=0;elapsed=8;prev=performance.now()
+ arrowZone.visible=false;drillTouches.clear();stride=0;studyVision=false;paused=false;mode='play';day=0;elapsed=8;prev=performance.now()
  keys.clear();score.haltScore(false,false);score.silence();nearby();save()
 }
 // The drill moves the hero separately so the city save stays at the pavilion.
 const drillTouches=new Map<number,string>()
-const bestKey='conch.drill.best'
+const bestKey='conch.drill.siege.best'
+let nextVolley=0,fall=0
 let best=0
 try{best=Number(sessionStorage.getItem(bestKey))||0}catch{}
-let outward=false,rankCount=0,shield=5,points=0,seconds=90,stun=0,turnTime=0,result='',running=false
+let outward=false,rankCount=0,shield=3,points=0,seconds=60,stun=0,turnTime=0,result='',running=false
 let angle=0,drillRadius=50
 function restartDrill(){
  keys.clear();drillTouches.clear()
- angle=rankCount=points=stun=turnTime=0;drillRadius=50;seconds=90;shield=5
+ angle=rankCount=points=stun=turnTime=0;drillRadius=50;seconds=60;shield=3
+ nextVolley=3;fall=0;arrowZone.visible=false
  outward=running=false;result=''
 }
 function finishDrill(title:string){
- result=title;stride=0;drillTouches.clear()
+ arrowZone.visible=false;result=title;stride=0;drillTouches.clear()
  if(points>best){
   best=points
   try{sessionStorage.setItem(bestKey,String(best))}catch{}
@@ -2708,6 +2722,30 @@ ui.addEventListener('pointerdown',e=>{
 for(const event of ['pointerup','pointercancel','lostpointercapture'])ui.addEventListener(event,e=>drillTouches.delete(e.pointerId))
 window.addEventListener('blur',()=>drillTouches.clear())
 let drillCue=''
+function loseShield(){
+ stun=.78;shield--;points=max(0,points-75)
+ score.play('drum',.62,.61);score.play('bronze',.43,.75)
+}
+function barrage(dt:number,runner:T.Vector3){
+ if(turnTime){arrowZone.visible=false;fall=0;nextVolley=1.8;return}
+ nextVolley-=dt
+ if(nextVolley<=0){
+  nextVolley=outward?3.6:5.3
+  fall=outward?.92:1.18
+  arrowZone.position.copy(runner);arrowZone.visible=true
+  warning.visible=true;score.play('horn',.36,1.55)
+ }
+ if(!arrowZone.visible)return
+ const old=fall
+ fall-=dt
+ rain.position.y=max(0,fall*18)
+ warning.material.color.setHex(fall<.42?0xffdc66:0xff3214)
+ if(old>0&&fall<=0){
+  warning.visible=false;score.play('grit',.64,.7)
+  if(!stun&&runner.distanceTo(arrowZone.position)<2.3)loseShield()
+ }
+ if(fall<-.63)arrowZone.visible=false
+}
 function drillFrame(dt:number){
  const pads=Array.from(drillTouches.values())
  const held=(a,b)=>Number(key(a)||key(b)||pads.includes(a))
@@ -2727,9 +2765,9 @@ function drillFrame(dt:number){
   stride=(drive||lateral) ? .91 : 0;phase+=dt*stride*16
   if(threadGap(runner,rings,rankCount)){
    drillRadius=Math.hypot(runner.x,runner.z)
-   stun=.78;shield--;points=max(0,points-50)
-   score.play('drum',.62,.61);score.play('bronze',.43,.75)
+   loseShield()
   }
+  barrage(dt,runner)
   const count=ringsCleared(drillRadius,rankCount)
   if(count!==rankCount){
    rankCount=count;points+=outward?200:100
@@ -2751,9 +2789,7 @@ function drillFrame(dt:number){
  eye.y=6.85+.23*stun*sin(71*clock)
  view(eye,runner.clone().addScaledVector(forward,1.85))
  if(result)return '<aside><h3>'+result+'</h3><p>'+points+' points · Session best '+best+'</p>'+button('Retry','retryDrill')+button('Pavilion','studyExit')+'</aside>'
- const gap=nextOpening(runner,rings,rankCount,outward)
- const dx=(gap.x-runner.x)*cos(angle)-(gap.z-runner.z)*sin(angle)
- drillCue=turnTime?'Break out':stun?'Shields closed':rankCount===7&&!outward?'Reach the centre':gap.open&&!gap.closing?'Advance':dx*(outward?-1:1)>0?'Gap →':'← Gap'
+ drillCue=turnTime?'Break out':stun?'Hit':fall>0?'Volley · Move!':rankCount===7&&!outward?'Reach the centre':outward?'Escape':'Find a breach'
  return '<div class="drill"><div class="tally"></div>'+button('Leave','studyExit')+
  '<div class="bearing"></div><div class="steer"><button data-run="a">←</button><button data-run="d">→</button></div><button data-run="w">'+(mobile()?'Advance':'W · Advance')+'</button></div>'
 }
@@ -2961,7 +2997,7 @@ function drawPanel(){
  if(panel==='Settings')body=menu(panel,soundCheck+timeControl()+'<label>Follow turns<select data-k="follow"><option value="1" '+(followTurns?'selected':'')+'>On</option><option value="0" '+(!followTurns?'selected':'')+'>Off</option></select></label>'+slider('Music','music',music)+slider('Effects','sound',sound)+['Low','Medium','High','Ultra'].map((x,i)=>button((i===quality?'✧ ':'')+x,x)).join(''))
  if(panel==='Sound check')body='<aside class="soundCheck"><h3>Sound check</h3><div role="status">'+soundStatus()+'</div>'+
   '<div>'+slider('Music','music',music)+button('Play pluck','Pluck')+'</div><div>'+slider('Effects','sound',sound)+button('Play drum','Drum')+'</div><p>No sound? Check media volume, Silent Mode and Bluetooth output.</p>'+button('Back')+'</aside>'
- if(panel==='pavilion')body=menu('Pavilion','<p>Run through seven ranks and back. Five hits end the drill. Hold '+(mobile()?'the arrows':'A / D')+' to steer and '+(mobile()?'Advance':'W')+' to run.</p>'+button('Chakravyuha practice','studyRanks')+button('Vishwaroop','studyStars'))
+ if(panel==='pavilion')body=menu('Pavilion','<p>Seven ranks in and out. Dodge red circles. Three hits or 60 seconds end the drill. Hold '+(mobile()?'the arrows':'A / D')+' to steer and '+(mobile()?'Advance':'W')+' to run.</p>'+button('Chakravyuha practice','studyRanks')+button('Vishwaroop','studyStars'))
  if(panel==='Journal')body=journal(found,lore,dispatchState.stage)
  if(panel==='Map'){
   body=atlas(landmarks,visited,free,pos,yaw,day,storyGoal(),day||free?undefined:riderMarker(),tracked)
