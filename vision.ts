@@ -141,6 +141,43 @@ export function vision(space,camera,source){
   }`
  }))
  form.scale.setScalar(8);form.position.set(0,-8.22,-12);space.add(form)
+ // Share the posed vertices but draw only the indexed heads and arms.
+ function part(accept:(i:number)=>boolean){
+  const piece=new T.BufferGeometry()
+  for(const [key,attr] of Object.entries(geom.attributes))piece.setAttribute(key,attr)
+  const indices=[],src=geom.index.array
+  for(let i=0;i<src.length;i+=3){
+   if(accept(src[i])&&accept(src[i+1])&&accept(src[i+2]))indices.push(src[i],src[i+1],src[i+2])
+  }
+  piece.setIndex(indices)
+  return piece
+ }
+ const metal=new T.MeshBasicMaterial({color:0xffc44a})
+ const mantle=new T.Mesh(new T.SphereGeometry(1,64,24),form.material)
+ // Use the figure's coloured shader so the folded mantle catches its rim light.
+ const coords=mantle.geometry.attributes.position
+ const shades=[]
+ for(let i=0;i<coords.count;i++){
+  const x=coords.getX(i),y=coords.getY(i),z=coords.getZ(i)
+  const pleat=sin(x*58+y*4)
+  coords.setXYZ(i,x*.71,1.48+y*.146+.105*sin(abs(x)*2.75),-.18+z*(.1+.013*pleat)-.116*x*x)
+  shades.push(y>.42||pleat>.9?.88:.08,y>.42?.64:.25,.43)
+ }
+ mantle.geometry.setAttribute('color',new T.Float32BufferAttribute(shades,3))
+ mantle.geometry.computeVertexNormals();form.add(mantle)
+ const head=part(i=>p.getY(i)>1.536&&geom.attributes.uv.getX(i)<.5)
+ const arms=[]
+ for(const side of [-1,1]){
+  const limb=part(i=>p.getX(i)*side>0&&geom.attributes.uv.getX(i)>.5)
+  for(const tilt of [-.64,.56,1.06]){
+   const pivot=new T.Group()
+   pivot.position.set(side*.19,1.41,-.065);form.add(pivot)
+   const arm=new T.Mesh(limb,form.material)
+   arm.position.set(-side*.19,-1.41,0);pivot.add(arm)
+   pivot.rotation.z=side*tilt
+   arms.push({pivot,side,tilt})
+  }
+ }
  const cloth=new T.Mesh(new T.PlaneGeometry(1,1,112,42),new T.ShaderMaterial({
   side:T.DoubleSide,uniforms:{t:{value:0}},
   vertexShader:`uniform float t;varying vec2 p;varying float silk;
@@ -169,6 +206,45 @@ export function vision(space,camera,source){
   glow(g,0,0,.36,'#ffffffef')
   g.strokeStyle='#ffe081';g.lineWidth=.009;circle(g,.62);circle(g,.66)
  })
+ // A fan of crowned aspects, with the two celestial lights at its edges.
+ for(const side of [-1,1]){
+  for(let j=1;j<=3;j++){
+   const face=new T.Mesh(head,form.material)
+   const x=side*j*.205,y=1.67+.138*sin(j*.91)
+   face.position.set(x,y-1.68,-.11-j*.068);face.rotation.y=side*j*.32
+   form.add(face)
+   const halo=panel(form,jewels,.39,face.position.z-.035)
+   halo.position.set(x,y,face.position.z-.035)
+  }
+  const eye=panel(space,painting(512,g=>{
+   const sun=side<0
+   glow(g,0,0,1,sun?'#ff9b2ace':'#6ecbffb0')
+   g.fillStyle=sun?'#ffed99':'#d1f6ff'
+   g.beginPath();g.arc(0,0,.33,0,tau);g.fill()
+   if(!sun){
+    g.globalCompositeOperation='destination-out'
+    g.beginPath();g.arc(.125,-.074,.304,0,tau);g.fill()
+   }else lotus(g,32,.31,.71,.026,'#ffbf5588')
+  }),6,-12)
+  eye.position.set(side*7.45,5.55,-12)
+ }
+ const mace=new T.Group()
+ const staff=new T.Mesh(new T.CylinderGeometry(.067,.096,3.32,16),metal)
+ const crown=new T.Mesh(new T.SphereGeometry(.51,24,16),metal)
+ crown.position.y=1.42;staff.position.y=.35
+ mace.add(staff,crown)
+ for(let i=0;i<7;i++){
+  const rib=new T.Mesh(new T.TorusGeometry(.52,.044,6,40),new T.MeshBasicMaterial({color:0xffe891}))
+  rib.position.y=1.42;rib.rotation.y=i*PI/7;mace.add(rib)
+ }
+ mace.rotation.z=-.38;mace.position.set(6.39,1.58,-10.02);space.add(mace)
+ const chakra=panel(space,painting(512,g=>{
+  g.strokeStyle='#fff3a0';g.lineWidth=.045
+  for(const r of [.17,.66,.76])circle(g,r)
+  lotus(g,32,.72,.99,.06,'#ffbe2feb')
+  for(let i=0;i<12;i++){g.rotate(PI/6);g.fillStyle='#ffe49e';g.fillRect(-.02,.17,.04,.49)}
+ }),2.2,-10.23)
+ chakra.position.set(-6.35,3.87,-10.23)
  const discs=[]
  for(const s of [-1,1]){
   const disc=panel(space,jewels,3.44,-10.65)
@@ -255,6 +331,9 @@ export function vision(space,camera,source){
    belt.add(new T.Mesh(new T.RingGeometry(band,band+.027*r,128),new T.MeshBasicMaterial({side:T.DoubleSide,color:j%4?0xffdaa7:0xa1caff,transparent:true,opacity:.19+.53*random(),depthWrite:false})))
   }
  }
+ // The same spiral visible in the sky turns within the chest.
+ const heart=panel(form,spiral,.39,.192)
+ heart.position.y=1.29;heart.position.z=.236
  const feather=panel(camera,painting(768,featherArt),.88,-1.66)
  feather.renderOrder=5
  function update(t,motion=t){
@@ -266,6 +345,9 @@ export function vision(space,camera,source){
   nebula.rotation.z=-.76+motion*.008;gold.rotation.z=motion*.028;aura.rotation.z=-motion*.031
   for(const [i,planet] of planets.entries())planet.rotation.y=motion*(.047+.012*i)
   form.position.y=-8.22+sin(motion*1.1)*.08
+  chakra.rotation.z=motion*1.36
+  heart.rotation.z=-motion*.22
+  for(const {pivot,side,tilt} of arms)pivot.rotation.z=side*(tilt+.045*sin(motion*1.23+tilt*3))
   cloth.material.uniforms.t.value=motion;discs.forEach((d,i)=>d.rotation.z=(i?1:-1)*motion*.45)
   for(const mat of scarves)mat.uniforms.t.value=motion
   space.visible=t<13.62

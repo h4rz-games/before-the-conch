@@ -4,6 +4,12 @@
 
 An original, stylized retelling for desktop and mobile WebGL 2 browsers. The city and the field are connected through a symbolic memory. Dialogue is original and does not quote scripture.
 
+## Pavilion
+
+Use the city map to reach the pavilion. In **Chakravyuha**, steer with A/D and hold W to advance, or hold the matching touch controls. Watch the soldiers, move out of marked volleys and return before time runs out. The best score stays in this browser tab. [Drona Parva XXXIII](https://www.wisdomlib.org/hinduism/book/the-mahabharata-mohan/d/doc493022.html) describes the danger of breaking through and the uncertainty of escaping. Seven rotating ranks, timed volleys and a successful return are invented for practice. Abhimanyu did not escape.
+
+In **Vishwaroop**, drag to look around, scroll to fly and choose Centre to face Krishna again. The spiral in his chest, branching forms, weapons and paired lights interpret [Bhagavad Gita 11.13](https://www.holy-bhagavad-gita.org/chapter/11/verse/13/), [11.16](https://www.holy-bhagavad-gita.org/chapter/11/verse/16/), [11.17](https://www.holy-bhagavad-gita.org/chapter/11/verse/17/) and [11.19](https://www.holy-bhagavad-gita.org/chapter/11/verse/19/).
+
 ## Run locally
 
 Use Node 24 and npm. In this folder run `npm ci` and `npm run dev`. Open the local address Vite prints. Click Enter Indraprastha to choose a journey. Begin Journey and Free Exploration each start a fresh save in this browser. Free Exploration unlocks all city destinations.
